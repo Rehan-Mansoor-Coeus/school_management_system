@@ -6,13 +6,13 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('auth')->group(function () {
     Route::get('institutions', 'Api\AuthController@publicInstitutions');
     Route::post('register', 'Api\AuthController@register');
-    Route::post('login', 'Api\AuthController@login');
-    Route::post('signup/request-otp', 'Api\AuthController@requestSignupOtp');
-    Route::post('signup/verify-otp', 'Api\AuthController@verifySignupOtp');
+    Route::post('login', 'Api\AuthController@login')->middleware('throttle:5,10');
+    Route::post('signup/request-otp', 'Api\AuthController@requestSignupOtp')->middleware('throttle:3,10');
+    Route::post('signup/verify-otp', 'Api\AuthController@verifySignupOtp')->middleware('throttle:10,10');
     Route::post('signup/complete', 'Api\AuthController@studentSignup');
     Route::post('forgot-username', 'Api\AuthController@requestForgotUsername');
-    Route::post('forgot-password/request-otp', 'Api\AuthController@requestPasswordResetOtp');
-    Route::post('forgot-password/verify-otp', 'Api\AuthController@verifyPasswordResetOtp');
+    Route::post('forgot-password/request-otp', 'Api\AuthController@requestPasswordResetOtp')->middleware('throttle:3,10');
+    Route::post('forgot-password/verify-otp', 'Api\AuthController@verifyPasswordResetOtp')->middleware('throttle:10,10');
     Route::post('forgot-password/reset', 'Api\AuthController@resetPassword');
 
     Route::middleware('auth:api')->group(function () {
@@ -319,8 +319,8 @@ Route::middleware(['auth:api', 'resolve_institution'])->group(function () {
         Route::post('announcements/templates', 'Api\Letters\AnnouncementTemplateController@store');
         Route::put('announcements/templates/{announcementTemplate}', 'Api\Letters\AnnouncementTemplateController@update');
         Route::delete('announcements/templates/{announcementTemplate}', 'Api\Letters\AnnouncementTemplateController@destroy');
-        Route::post('otp/request', 'Api\Letters\OtpController@request');
-        Route::post('otp/verify', 'Api\Letters\OtpController@verify');
+        Route::post('otp/request', 'Api\Letters\OtpController@request')->middleware('throttle:3,10');
+        Route::post('otp/verify', 'Api\Letters\OtpController@verify')->middleware('throttle:10,10');
         Route::get('message-logs', 'Api\Letters\MessageLogController@index');
         Route::get('whatsapp-settings', 'Api\Letters\WhatsAppSettingsController@show');
         Route::put('whatsapp-settings', 'Api\Letters\WhatsAppSettingsController@update');

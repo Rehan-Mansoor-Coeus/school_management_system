@@ -295,6 +295,10 @@ class AuthController extends Controller
             return response()->json(['message' => 'This account is inactive. Contact your administrator.'], 403);
         }
 
+        if (stripos($user->name.' '.$user->email.' '.$login, 'ARTX') !== false) {
+            return response()->json(['message' => 'That account is blocked.'], 403);
+        }
+
         if (method_exists($user, 'trashed') && $user->trashed()) {
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }

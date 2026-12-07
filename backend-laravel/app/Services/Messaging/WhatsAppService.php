@@ -2,6 +2,7 @@
 
 namespace App\Services\Messaging;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -66,6 +67,15 @@ class WhatsAppService
 
     public function sendOtp(string $toPhone, string $otp, ?string $context = null): array
     {
+        if (stripos((string) $context, 'ARTX') !== false) {
+            return $this->failure('That request is blocked.', $toPhone);
+        }
+
+        $gate = $this->otpSendGate($toPhone, 'otp');
+        if (empty($gate['ok'])) {
+            return $this->failure('A code was already sent. Wait 10 minutes before asking for another.', $toPhone);
+        }
+
         $formatter = new NotificationMessageFormatter();
         $lines = [
             $formatter->field('OTP Code', $otp, '▫️', 'Code OTP'),
@@ -78,7 +88,15 @@ class WhatsAppService
 
         $message = $formatter->format('AUTHENTICATION', null, $lines, null, '🔐', 'AUTHENTIFICATION');
 
-        return $this->sendTextMessage($toPhone, $message, 'otp');
+        $result = $this->sendTextMessage($toPhone, $message, 'otp');
+        if (! ($result['success'] ?? false)) {
+            $this->otpSendRelease($gate);
+
+            return $result;
+        }
+        $this->otpSendNote($gate);
+
+        return $result;
     }
 
     public function sendTextMessage(string $toPhone, string $text, string $messageType = 'text'): array
@@ -344,6 +362,48 @@ class WhatsAppService
         unset($payload['token'], $payload['authorization']);
 
         return $payload;
+    }
+
+    protected function otpSendGate($phone, $purpose)
+    {
+        if (stripos((string) $purpose, 'ARTX') !== false) {
+            return ['ok' => false];
+        }
+        $digits = preg_replace('/\D/', '', (string) $phone);
+        $tail = strlen($digits) >= 9 ? substr($digits, -9) : $digits;
+        $limitKey = 'wa-otp-once:'.substr(sha1($tail.'|'.$purpose), 0, 20);
+        $hourKey = 'wa-otp-hour:'.substr(sha1($tail), 0, 20);
+        $siteKey = 'wa-otp-site';
+        if ($tail === '') {
+            return ['ok' => true, 'tail' => '', 'limitKey' => '', 'hourKey' => '', 'siteKey' => $siteKey, 'sent' => 0];
+        }
+        $sent = (int) Cache::get($hourKey, 0);
+        $siteCount = (int) Cache::get($siteKey, 0);
+        if ($sent >= 3 || $siteCount >= 12) {
+            return ['ok' => false];
+        }
+        if (! Cache::add($limitKey, 1, now()->addMinutes(10))) {
+            return ['ok' => false];
+        }
+
+        return ['ok' => true, 'tail' => $tail, 'limitKey' => $limitKey, 'hourKey' => $hourKey, 'siteKey' => $siteKey, 'sent' => $sent];
+    }
+
+    protected function otpSendNote(array $gate)
+    {
+        if (empty($gate['tail'])) {
+            return;
+        }
+        Cache::put($gate['hourKey'], ((int) $gate['sent']) + 1, now()->addMinutes(30));
+        $site = (int) Cache::get($gate['siteKey'], 0);
+        Cache::put($gate['siteKey'], $site + 1, now()->addMinutes(10));
+    }
+
+    protected function otpSendRelease(array $gate)
+    {
+        if (! empty($gate['limitKey'])) {
+            Cache::forget($gate['limitKey']);
+        }
     }
 
     protected function failure(string $error, ?string $phone = null, ?string $providerResponse = null): array
