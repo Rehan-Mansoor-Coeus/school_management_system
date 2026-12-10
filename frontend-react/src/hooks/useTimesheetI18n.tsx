@@ -1,4 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import api from '../api/client'
+import i18n from '../i18n'
 import { getLocale, setLocale, t, type Locale } from '../i18n/timesheets'
 
 type I18nContextValue = {
@@ -22,6 +24,8 @@ export function TimesheetI18nProvider({ children }: { children: ReactNode }) {
       setAppLocale: (next: Locale) => {
         setLocale(next)
         setLocaleState(next)
+        i18n.changeLanguage(next)
+        api.post('/auth/locale', { locale: next }).catch(() => {})
       },
       t: (key: string) => t(key, locale),
     }),

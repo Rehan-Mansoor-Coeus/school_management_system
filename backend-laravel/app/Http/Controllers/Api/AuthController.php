@@ -299,6 +299,103 @@ class AuthController extends Controller
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
+        $otp = $this->authOtp->requestLoginOtp($user);
+        if (! empty($otp['no_phone'])) {
+            return $this->completeLogin($user, $request);
+        }
+
+        if (! ($otp['success'] ?? false)) {
+            return response()->json([
+                'message' => $otp['message'] ?? 'Unable to send the WhatsApp login code. Try again.',
+            ], 422);
+        }
+
+        return response()->json([
+            'otp_required' => true,
+            'login_challenge' => $otp['login_challenge'],
+            'phone_hint' => isset($otp['phone_hint']) ? $otp['phone_hint'] : null,
+            'message' => $otp['message'],
+            'expires_at' => isset($otp['expires_at']) ? $otp['expires_at'] : null,
+        ]);
+    }
+
+    public function verifyLoginOtp(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'login_challenge' => 'required|string',
+            'otp' => 'required|string|max:10',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        $result = $this->authOtp->verifyLoginOtp($request->login_challenge, $request->otp);
+        if (! ($result['success'] ?? false)) {
+            return response()->json(['message' => $result['message'] ?? 'Invalid OTP.'], 422);
+        }
+
+        $user = User::find($result['user_id']);
+        if (! $user) {
+            return response()->json(['message' => 'User not found.'], 404);
+        }
+
+        if ($user->status === 'inactive' || $user->is_active === false || $user->is_active === 0) {
+            return response()->json(['message' => 'This account is inactive. Contact your administrator.'], 403);
+        }
+
+        return $this->completeLogin($user, $request);
+    }
+
+    public function resendLoginOtp(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'login_challenge' => 'required|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        $result = $this->authOtp->resendLoginOtp($request->login_challenge);
+
+        return response()->json($result, ($result['success'] ?? false) ? 200 : 422);
+    }
+
+    public function logout(Request $request)
+    {
+        $user = $request->user();
+        $token = $request->bearerToken();
+
+        if ($user && $token) {
+            UserApiToken::where('user_id', $user->id)->where('token', $token)->delete();
+            if ($user->api_token === $token) {
+                $fallback = UserApiToken::where('user_id', $user->id)->latest('id')->value('token');
+                $user->api_token = $fallback;
+                $user->save();
+            }
+        }
+
+        return response()->json(['message' => 'Logged out successfully.']);
+    }
+
+    public function me(Request $request)
+    {
+        return response()->json($this->buildAuthPayload($request->user(), $request));
+    }
+
+    public function updateLocale(Request $request)
+    {
+        $locale = $request->input('locale') === 'fr' ? 'fr' : 'en';
+        $user = $request->user();
+        $user->locale = $locale;
+        $user->save();
+
+        return response()->json(['locale' => $user->locale]);
+    }
+
+    protected function completeLogin(User $user, Request $request)
+    {
         // Create a new API token (absolute 12h; idle 2h in MultiTokenUserProvider).
         $plainToken = Str::random(60);
         UserApiToken::create([
@@ -340,28 +437,6 @@ class AuthController extends Controller
             'message' => 'Login successful.',
             'token' => $plainToken,
         ], $this->buildAuthPayload($user, $request)));
-    }
-
-    public function logout(Request $request)
-    {
-        $user = $request->user();
-        $token = $request->bearerToken();
-
-        if ($user && $token) {
-            UserApiToken::where('user_id', $user->id)->where('token', $token)->delete();
-            if ($user->api_token === $token) {
-                $fallback = UserApiToken::where('user_id', $user->id)->latest('id')->value('token');
-                $user->api_token = $fallback;
-                $user->save();
-            }
-        }
-
-        return response()->json(['message' => 'Logged out successfully.']);
-    }
-
-    public function me(Request $request)
-    {
-        return response()->json($this->buildAuthPayload($request->user(), $request));
     }
 
     protected function looksLikePhone(string $login): bool

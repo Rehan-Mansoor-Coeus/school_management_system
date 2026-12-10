@@ -7,6 +7,8 @@ Route::prefix('auth')->group(function () {
     Route::get('institutions', 'Api\AuthController@publicInstitutions');
     Route::post('register', 'Api\AuthController@register');
     Route::post('login', 'Api\AuthController@login');
+    Route::post('login/verify-otp', 'Api\AuthController@verifyLoginOtp');
+    Route::post('login/resend-otp', 'Api\AuthController@resendLoginOtp');
     Route::post('signup/request-otp', 'Api\AuthController@requestSignupOtp');
     Route::post('signup/verify-otp', 'Api\AuthController@verifySignupOtp');
     Route::post('signup/complete', 'Api\AuthController@studentSignup');
@@ -18,6 +20,7 @@ Route::prefix('auth')->group(function () {
     Route::middleware('auth:api')->group(function () {
         Route::post('logout', 'Api\AuthController@logout');
         Route::get('user', 'Api\AuthController@me');
+        Route::post('locale', 'Api\AuthController@updateLocale');
         Route::post('change-password', 'Api\AuthController@changePassword');
     });
 });

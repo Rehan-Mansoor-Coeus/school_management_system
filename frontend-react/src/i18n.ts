@@ -312,9 +312,11 @@ const resources = {
   },
 } as const
 
+const storedLocale = typeof localStorage !== 'undefined' && localStorage.getItem('locale') === 'fr' ? 'fr' : 'en'
+
 i18n.use(initReactI18next).init({
   resources,
-  lng: 'en',
+  lng: storedLocale,
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 })
