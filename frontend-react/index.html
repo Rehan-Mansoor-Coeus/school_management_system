@@ -61,7 +61,6 @@
                 <circle cx="52" cy="16" r="5.2" fill="none" stroke="#f4f4f4" stroke-width=".4"/>
             </svg>
         </div>
-        <p class="xmas-num" id="xmas-num">—</p>
     </div>
 </div>
 <style>
@@ -73,13 +72,11 @@
 .xmas-leg{transform-box:fill-box;transform-origin:50% 0}
 .xmas-leg-front{animation:xmas-step .42s ease-in-out infinite}
 .xmas-leg-back{animation:xmas-step .42s ease-in-out infinite reverse}
-.xmas-num{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:#3b2416;text-shadow:0 1px 0 rgba(255,255,255,.95),0 0 8px rgba(255,255,255,.9);white-space:nowrap}
 @keyframes xmas-walk{from{transform:translateX(100vw)}to{transform:translateX(16px)}}
 @keyframes xmas-step{0%,100%{transform:rotate(16deg)}50%{transform:rotate(-18deg)}}
 @media (max-width:640px){
 #xmas-santa{top:6px}
 .xmas-fig,.xmas-fig svg{width:52px;height:66px}
-.xmas-num{font-size:14px}
 }
 </style>
 <script>
@@ -89,36 +86,19 @@
     if (document.body) document.body.appendChild(el);
     var now = new Date();
     var month = now.getMonth();
-    var christmas, end;
+    var end;
     if (month === 11) {
-        christmas = new Date(now.getFullYear(), 11, 25);
         end = new Date(now.getFullYear() + 1, 0, 6);
     } else if (month === 0 && now.getDate() <= 5) {
-        christmas = new Date(now.getFullYear() - 1, 11, 25);
         end = new Date(now.getFullYear(), 0, 6);
     } else {
         el.remove();
         return;
     }
     if (now >= end) { el.remove(); return; }
-    var num = document.getElementById('xmas-num');
-    function words(n, one, many) {
-        return n + ' ' + (n === 1 ? one : many);
-    }
-    function paint() {
-        var n = new Date();
-        if (n >= end) { el.remove(); return; }
-        if (n >= christmas) { num.textContent = 'Merry Christmas'; return; }
-        var ms = christmas - n;
-        var days = Math.floor(ms / 86400000);
-        var hours = Math.floor((ms % 86400000) / 3600000);
-        var minutes = Math.floor((ms % 3600000) / 60000);
-        num.textContent = days > 0
-            ? (words(days, 'day', 'days') + ' ' + words(hours, 'hour', 'hours'))
-            : (words(hours, 'hour', 'hours') + ' ' + words(minutes, 'minute', 'minutes'));
-    }
-    paint();
-    setInterval(paint, 30000);
+    setInterval(function () {
+        if (new Date() >= end) el.remove();
+    }, 60000);
     el.querySelector('.xmas-x').addEventListener('click', function (event) {
         event.stopPropagation();
         el.remove();
