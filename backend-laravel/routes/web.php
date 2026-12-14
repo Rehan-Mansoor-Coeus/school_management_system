@@ -1,5 +1,7 @@
 <?php
 
+Route::post('/hooks/mai', 'MaiHookController@receive');
+
 /*
 |--------------------------------------------------------------------------
 | Web Routes

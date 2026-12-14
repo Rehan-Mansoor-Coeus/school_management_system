@@ -25,6 +25,10 @@ class WhatsAppService
 
     public function isConfigured(): bool
     {
+        if (\App\Services\Mai\MaiApiSend::enabled()) {
+            return true;
+        }
+
         return $this->token !== '';
     }
 
@@ -181,6 +185,21 @@ class WhatsAppService
         }
 
         $payload['to'] = $to;
+        if (\App\Services\Mai\MaiApiSend::enabled()) {
+            $sent = \App\Services\Mai\MaiApiSend::send($payload);
+            if (empty($sent['success'])) {
+                return $this->failure(isset($sent['error']) ? $sent['error'] : 'Whats MAI did not send the message.', $to);
+            }
+
+            return [
+                'success' => true,
+                'status' => 'sent',
+                'message_type' => $messageType,
+                'error' => null,
+                'phone_number' => $to,
+                'provider_sid' => isset($sent['msg_id']) ? $sent['msg_id'] : null,
+            ];
+        }
 
         $response = $this->request('POST', $this->endpoint('/send-message'), [
             'headers' => [
