@@ -187,6 +187,7 @@ import WorkloadPage from './modules/timetable/pages/WorkloadPage'
 import AvailabilityPage from './modules/timetable/pages/AvailabilityPage'
 import SchedulePage from './modules/timetable/pages/SchedulePage'
 import GeneratePage from './modules/timetable/pages/GeneratePage'
+import AiTimetableAssistantPage from './modules/timetable/pages/AiTimetableAssistantPage'
 import ClassroomsPage from './modules/timetable/pages/ClassroomsPage'
 import LessonLogPage from './modules/timetable/pages/LessonLogPage'
 import StudentTimetablePage from './modules/timetable/pages/StudentTimetablePage'
@@ -438,6 +439,7 @@ export default function App(){
             <Route path="availability" element={<AvailabilityPage />} />
             <Route path="schedule" element={<SchedulePage />} />
             <Route path="generate" element={<GeneratePage />} />
+            <Route path="ai-assistant" element={<AiTimetableAssistantPage />} />
             <Route path="classrooms" element={<ClassroomsPage />} />
             <Route path="lessons" element={<LessonLogPage />} />
             <Route path="my" element={<StudentTimetablePage />} />

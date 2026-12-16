@@ -36,9 +36,9 @@ class AiAuthorizationService
             return [
                 'What is Okusoma?',
                 'How much does Okusoma cost?',
+                'What is my username?',
                 'How do I register my school?',
                 'What modules are available?',
-                'How do subscriptions work?',
                 'How do I reset my password?',
             ];
         }
@@ -77,10 +77,10 @@ class AiAuthorizationService
             ];
         }
 
-        return [
-            'How do I reset my password?',
-            'What modules are available?',
-            'How do I use Admissions?',
-        ];
+            return [
+                'What is my username?',
+                'How do I reset my password?',
+                'What modules are available?',
+            ];
     }
 }

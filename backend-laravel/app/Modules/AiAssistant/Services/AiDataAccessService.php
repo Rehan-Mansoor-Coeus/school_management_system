@@ -15,6 +15,7 @@ use App\Modules\Timetable\Models\CourseAssignment;
 use App\Modules\Timetable\Models\TimetableEntry;
 use App\Modules\Timetable\Services\StudentTimetableService;
 use App\Services\Fees\FeeStatusService;
+use App\Services\Messaging\AuthOtpService;
 use App\Student;
 use App\Support\AdminContext;
 use Illuminate\Support\Facades\Schema;
@@ -72,6 +73,67 @@ class AiDataAccessService
                 ['label' => 'Reset Password', 'href' => '/admin'],
             ],
             'note' => 'Okusoma never asks for your current password in chat and never shows password hashes.',
+        ];
+    }
+
+    public function recoverUsername($identifier, $otp = null)
+    {
+        $identifier = trim((string) $identifier);
+        $actions = [
+            ['label' => 'Sign in', 'href' => '/admin'],
+            ['label' => 'Forgot password', 'href' => '/forgot-password'],
+        ];
+
+        if ($identifier === '') {
+            return [
+                'found' => false,
+                'error' => 'Enter the WhatsApp number on your Okusoma account.',
+                'actions' => $actions,
+            ];
+        }
+
+        $otpService = app(AuthOtpService::class);
+        $user = $otpService->findUserByLogin($identifier) ?: $otpService->findUserByPhone($identifier);
+        if (! $user) {
+            return [
+                'found' => false,
+                'error' => 'No Okusoma account was found for that number. Check the WhatsApp number on the account and try again.',
+                'actions' => $actions,
+            ];
+        }
+
+        $username = trim((string) ($user->username ?: $user->email ?: ''));
+        if ($username === '') {
+            return [
+                'found' => false,
+                'error' => 'This account has no username on file. Contact your administrator.',
+                'actions' => $actions,
+            ];
+        }
+
+        return [
+            'found' => true,
+            'username' => $username,
+            'name' => $user->name,
+            'message' => 'Your Okusoma username is '.$username.'. Sign in at /admin with your password. Okusoma will then send a WhatsApp OTP. Knowing the username alone is not enough.',
+            'actions' => $actions,
+        ];
+    }
+
+    public function currentAccount(AiRequestContext $ctx)
+    {
+        if (! $ctx->user) {
+            return ['error' => 'Sign in required.', 'login_required' => true];
+        }
+
+        $user = $ctx->user;
+
+        return [
+            'name' => $user->name,
+            'username' => $user->username,
+            'email' => $user->email,
+            'role' => $ctx->roleSlug,
+            'sign_in_hint' => 'You can also sign in with this email or your WhatsApp number.',
         ];
     }
 

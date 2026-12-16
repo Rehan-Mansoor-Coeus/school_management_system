@@ -10,6 +10,7 @@ import {
 } from '../../../api/timetable'
 import { useToast } from '../../../components/ui/ToastProvider'
 import { useAuth } from '../../../context/AuthContext'
+import { Field, GhostButton, Modal, ModalActions, PrimaryButton, SearchSelect } from '../components/ttui'
 
 type Course = {
   id: number
@@ -151,7 +152,7 @@ export default function CoursesPage() {
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-slate-800">Courses</h2>
         {canManage && (
-          <button onClick={openCreate} className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-800">
+          <button onClick={openCreate} className="rounded-xl bg-[#1e3a5f] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#162d4a]">
             + New Course
           </button>
         )}
@@ -206,72 +207,67 @@ export default function CoursesPage() {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-base font-semibold text-slate-900">{editing ? 'Edit Course' : 'New Course'}</h3>
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Course Code *">
-                <input value={String(form.code)} onChange={(e) => setForm({ ...form, code: e.target.value })} className="ttinput" />
-              </Field>
-              <Field label="Course Name *">
-                <input value={String(form.name)} onChange={(e) => setForm({ ...form, name: e.target.value })} className="ttinput" />
-              </Field>
-              <Field label="Department">
-                <select value={String(form.department_id)} onChange={(e) => setForm({ ...form, department_id: e.target.value })} className="ttinput">
-                  <option value="">—</option>
-                  {options?.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
-              </Field>
-              <Field label="Programme">
-                <select value={String(form.programme_id)} onChange={(e) => setForm({ ...form, programme_id: e.target.value, programme_semester_id: '' })} className="ttinput">
-                  <option value="">—</option>
-                  {options?.programmes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
-              </Field>
-              <Field label="Semester">
-                <select value={String(form.programme_semester_id)} onChange={(e) => setForm({ ...form, programme_semester_id: e.target.value })} className="ttinput">
-                  <option value="">—</option>
-                  {semestersForProgramme.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-              </Field>
-              <Field label="Level">
-                <input value={String(form.level)} onChange={(e) => setForm({ ...form, level: e.target.value })} className="ttinput" placeholder="e.g. 100" />
-              </Field>
-              <Field label="Credit Hours">
-                <input type="number" value={String(form.credit_hours)} onChange={(e) => setForm({ ...form, credit_hours: e.target.value })} className="ttinput" />
-              </Field>
-              <Field label="Contact Hours">
-                <input type="number" value={String(form.contact_hours)} onChange={(e) => setForm({ ...form, contact_hours: e.target.value })} className="ttinput" />
-              </Field>
-              <Field label="Practical Hours">
-                <input type="number" value={String(form.practical_hours)} onChange={(e) => setForm({ ...form, practical_hours: e.target.value })} className="ttinput" />
-              </Field>
-              <Field label="Laboratory Hours">
-                <input type="number" value={String(form.laboratory_hours)} onChange={(e) => setForm({ ...form, laboratory_hours: e.target.value })} className="ttinput" />
-              </Field>
-              <label className="flex items-center gap-2 text-sm text-slate-700">
-                <input type="checkbox" checked={Boolean(form.is_active)} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="h-4 w-4" />
-                Active
-              </label>
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setShowForm(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600">Cancel</button>
-              <button onClick={submit} disabled={saving} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
-                {saving ? 'Saving…' : 'Save'}
-              </button>
-            </div>
+        <Modal title={editing ? 'Edit Course' : 'New Course'} onClose={() => setShowForm(false)}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Course Code *">
+              <input value={String(form.code)} onChange={(e) => setForm({ ...form, code: e.target.value })} className="ttinput" />
+            </Field>
+            <Field label="Course Name *">
+              <input value={String(form.name)} onChange={(e) => setForm({ ...form, name: e.target.value })} className="ttinput" />
+            </Field>
+            <Field label="Department">
+              <SearchSelect
+                allowEmpty
+                value={String(form.department_id)}
+                onChange={(v) => setForm({ ...form, department_id: v })}
+                placeholder="Search department…"
+                options={(options?.departments || []).map((d) => ({ value: String(d.id), label: d.name }))}
+              />
+            </Field>
+            <Field label="Programme">
+              <SearchSelect
+                allowEmpty
+                value={String(form.programme_id)}
+                onChange={(v) => setForm({ ...form, programme_id: v, programme_semester_id: '' })}
+                placeholder="Search programme…"
+                options={(options?.programmes || []).map((p) => ({ value: String(p.id), label: p.name }))}
+              />
+            </Field>
+            <Field label="Semester">
+              <SearchSelect
+                allowEmpty
+                value={String(form.programme_semester_id)}
+                onChange={(v) => setForm({ ...form, programme_semester_id: v })}
+                placeholder="Search semester…"
+                options={semestersForProgramme.map((s) => ({ value: String(s.id), label: s.name }))}
+              />
+            </Field>
+            <Field label="Level">
+              <input value={String(form.level)} onChange={(e) => setForm({ ...form, level: e.target.value })} className="ttinput" placeholder="e.g. 100" />
+            </Field>
+            <Field label="Credit Hours">
+              <input type="number" value={String(form.credit_hours)} onChange={(e) => setForm({ ...form, credit_hours: e.target.value })} className="ttinput" />
+            </Field>
+            <Field label="Contact Hours">
+              <input type="number" value={String(form.contact_hours)} onChange={(e) => setForm({ ...form, contact_hours: e.target.value })} className="ttinput" />
+            </Field>
+            <Field label="Practical Hours">
+              <input type="number" value={String(form.practical_hours)} onChange={(e) => setForm({ ...form, practical_hours: e.target.value })} className="ttinput" />
+            </Field>
+            <Field label="Laboratory Hours">
+              <input type="number" value={String(form.laboratory_hours)} onChange={(e) => setForm({ ...form, laboratory_hours: e.target.value })} className="ttinput" />
+            </Field>
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={Boolean(form.is_active)} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="h-4 w-4 accent-[#1e3a5f]" />
+              Active
+            </label>
           </div>
-        </div>
+          <ModalActions>
+            <GhostButton onClick={() => setShowForm(false)}>Cancel</GhostButton>
+            <PrimaryButton onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Save'}</PrimaryButton>
+          </ModalActions>
+        </Modal>
       )}
     </div>
-  )
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>
-      {children}
-    </label>
   )
 }

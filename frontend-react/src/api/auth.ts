@@ -26,6 +26,14 @@ export function completeStudentSignup(payload: {
   return api.post('/auth/signup/complete', payload)
 }
 
+export function verifyLoginOtp(login_challenge: string, otp: string) {
+  return api.post('/auth/login/verify-otp', { login_challenge, otp })
+}
+
+export function resendLoginOtp(login_challenge: string) {
+  return api.post('/auth/login/resend-otp', { login_challenge })
+}
+
 export function requestForgotUsername(phone_number: string) {
   return api.post('/auth/forgot-username', { phone_number })
 }

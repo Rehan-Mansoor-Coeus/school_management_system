@@ -8,6 +8,7 @@ import {
   type TimetableReport,
 } from '../../../api/timetable'
 import { useToast } from '../../../components/ui/ToastProvider'
+import { SearchSelect } from '../components/ttui'
 
 const REPORT_TYPES = [
   { value: 'department', label: 'Department Timetable' },
@@ -59,37 +60,51 @@ export default function ReportsPage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Report Type</label>
-            <select value={type} onChange={(e) => { setType(e.target.value); setFilters({}); setReport(null) }} className="ttinput">
-              {REPORT_TYPES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-            </select>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#1e3a5f]/70">Report Type</label>
+            <SearchSelect
+              value={type}
+              onChange={(v) => { setType(v); setFilters({}); setReport(null) }}
+              options={REPORT_TYPES.map((r) => ({ value: r.value, label: r.label }))}
+            />
           </div>
 
           {(type === 'department') && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">Department</label>
-              <select value={filters.department_id || ''} onChange={(e) => setFilters({ ...filters, department_id: e.target.value })} className="ttinput">
-                <option value="">All</option>
-                {options?.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </select>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#1e3a5f]/70">Department</label>
+              <SearchSelect
+                allowEmpty
+                emptyLabel="All"
+                value={filters.department_id || ''}
+                onChange={(v) => setFilters({ ...filters, department_id: v })}
+                placeholder="Search department…"
+                options={(options?.departments || []).map((d) => ({ value: String(d.id), label: d.name }))}
+              />
             </div>
           )}
           {(type === 'teacher' || type === 'contact_hours' || type === 'workload') && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">Teacher</label>
-              <select value={filters.teacher_id || ''} onChange={(e) => setFilters({ ...filters, teacher_id: e.target.value })} className="ttinput">
-                <option value="">All</option>
-                {options?.teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#1e3a5f]/70">Teacher</label>
+              <SearchSelect
+                allowEmpty
+                emptyLabel="All"
+                value={filters.teacher_id || ''}
+                onChange={(v) => setFilters({ ...filters, teacher_id: v })}
+                placeholder="Search teacher…"
+                options={(options?.teachers || []).map((t) => ({ value: String(t.id), label: t.name }))}
+              />
             </div>
           )}
           {type === 'classroom' && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">Classroom</label>
-              <select value={filters.classroom_id || ''} onChange={(e) => setFilters({ ...filters, classroom_id: e.target.value })} className="ttinput">
-                <option value="">All</option>
-                {options?.classrooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-              </select>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#1e3a5f]/70">Classroom</label>
+              <SearchSelect
+                allowEmpty
+                emptyLabel="All"
+                value={filters.classroom_id || ''}
+                onChange={(v) => setFilters({ ...filters, classroom_id: v })}
+                placeholder="Search classroom…"
+                options={(options?.classrooms || []).map((r) => ({ value: String(r.id), label: r.name }))}
+              />
             </div>
           )}
           {type === 'student' && (
@@ -100,16 +115,20 @@ export default function ReportsPage() {
           )}
           {(type === 'department' || type === 'teacher' || type === 'classroom') && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">Programme</label>
-              <select value={filters.programme_id || ''} onChange={(e) => setFilters({ ...filters, programme_id: e.target.value })} className="ttinput">
-                <option value="">All</option>
-                {options?.programmes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#1e3a5f]/70">Programme</label>
+              <SearchSelect
+                allowEmpty
+                emptyLabel="All"
+                value={filters.programme_id || ''}
+                onChange={(v) => setFilters({ ...filters, programme_id: v })}
+                placeholder="Search programme…"
+                options={(options?.programmes || []).map((p) => ({ value: String(p.id), label: p.name }))}
+              />
             </div>
           )}
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
-          <button onClick={run} disabled={loading} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{loading ? 'Loading…' : 'Run Report'}</button>
+          <button onClick={run} disabled={loading} className="rounded-xl bg-[#1e3a5f] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{loading ? 'Loading…' : 'Run Report'}</button>
           {report && (
             <>
               <button onClick={() => exportFile('pdf')} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">Export PDF</button>

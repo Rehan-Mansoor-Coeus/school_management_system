@@ -97,7 +97,7 @@ const knowledge: Array<{ keys: string[]; reply: string }> = [
       'Use Forgot password on the sign-in page. An OTP is sent to your registered WhatsApp number to reset your password.',
   },
   {
-    keys: ['assms', 'okusoma', 'system', 'what is'],
+    keys: ['assms', 'okusoma', 'what is okusoma', 'what is assms'],
     reply:
       'ASSMS (African Students School Management System) is an all-in-one platform for admissions, academics, fees, library, hostel, canteen, letters, and more — configured per institution.',
   },

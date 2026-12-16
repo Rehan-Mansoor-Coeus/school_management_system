@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bot, Check, Copy, Minimize2, RotateCcw, Send, ThumbsDown, ThumbsUp, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { submitSupportTicket } from '../../api/landing'
 import {
   clearAiConversation,
   fetchAiSuggestions,
@@ -42,6 +41,13 @@ function formatTime(value?: string | null) {
 
 export default function MboleChat() {
   const [open, setOpen] = useState(false)
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return sessionStorage.getItem('okusoma_mbole_hidden') === '1'
+    } catch {
+      return false
+    }
+  })
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState<AiChatMessage[]>([
     { role: 'assistant', content: 'Hello! How can I help you today?' },
@@ -50,16 +56,13 @@ export default function MboleChat() {
   const [suggestions, setSuggestions] = useState<string[]>([
     'What is Okusoma?',
     'How much does Okusoma cost?',
+    'What is my username?',
     'How do I register my school?',
     'What modules are available?',
-    'How do subscriptions work?',
     'How do I reset my password?',
   ])
   const [sending, setSending] = useState(false)
   const [statusLabel, setStatusLabel] = useState<string | null>(null)
-  const [escalating, setEscalating] = useState(false)
-  const [ticketForm, setTicketForm] = useState({ name: '', email: '', phone: '', institution: '', question: '' })
-  const [submitting, setSubmitting] = useState(false)
   const [lastUserMessage, setLastUserMessage] = useState('')
   const [copiedId, setCopiedId] = useState<number | string | null>(null)
   const scroller = useRef<HTMLDivElement | null>(null)
@@ -76,14 +79,13 @@ export default function MboleChat() {
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })
-  }, [messages, sending, escalating])
+  }, [messages, sending])
 
   async function ask(text: string) {
     const message = text.trim()
     if (!message || sending) return
     setLastUserMessage(message)
     setInput('')
-    setEscalating(false)
     setSending(true)
     setStatusLabel('Searching Okusoma help…')
     setMessages((current) => [...current, { role: 'user', content: message, created_at: new Date().toISOString() }])
@@ -100,13 +102,10 @@ export default function MboleChat() {
           content: result.reply,
           sources: result.sources,
           actions: result.actions,
+          escalate: Boolean(result.escalate),
           created_at: new Date().toISOString(),
         },
       ])
-      if (result.escalate) {
-        setEscalating(true)
-        setTicketForm((form) => ({ ...form, question: message }))
-      }
     } catch {
       setMessages((current) => [
         ...current,
@@ -128,7 +127,6 @@ export default function MboleChat() {
     }
     setConversationId(null)
     setMessages([{ role: 'assistant', content: 'Hello! How can I help you today?' }])
-    setEscalating(false)
   }
 
   async function copyReply(message: AiChatMessage, key: number | string) {
@@ -141,32 +139,52 @@ export default function MboleChat() {
     }
   }
 
-  async function submitTicket(event: React.FormEvent) {
-    event.preventDefault()
-    setSubmitting(true)
+  const dismissBubble = () => {
+    setHidden(true)
+    setOpen(false)
     try {
-      await submitSupportTicket({ ...ticketForm, source: 'mbole' })
-      setMessages((current) => [
-        ...current,
-        { role: 'assistant', content: 'Your question has been forwarded to Alpha Bridge support. We will contact you soon.' },
-      ])
-      setEscalating(false)
-      setTicketForm({ name: '', email: '', phone: '', institution: '', question: '' })
+      sessionStorage.setItem('okusoma_mbole_hidden', '1')
     } catch {
-      setMessages((current) => [
-        ...current,
-        { role: 'assistant', content: 'Unable to submit right now. Please email info@alpha-bridge.net directly.' },
-      ])
-    } finally {
-      setSubmitting(false)
+      // Ignore storage errors.
     }
+  }
+
+  const restoreBubble = () => {
+    setHidden(false)
+    try {
+      sessionStorage.removeItem('okusoma_mbole_hidden')
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
+  if (hidden && !open) {
+    return (
+      <button
+        type="button"
+        onClick={restoreBubble}
+        className="fixed bottom-4 right-4 z-40 hidden h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white shadow-lg md:flex"
+        aria-label="Open Okusoma AI"
+        title="Okusoma AI"
+      >
+        <MboleAvatar className="h-8 w-8" />
+      </button>
+    )
   }
 
   if (!open) {
     return (
-      <div className="fixed bottom-4 right-4 z-40 w-[min(88vw,160px)]">
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
-          <button type="button" onClick={() => setOpen(true)} className="block w-full bg-white p-2">
+      <div className="fixed bottom-4 right-4 z-40 w-[min(88vw,168px)]">
+        <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+          <button
+            type="button"
+            onClick={dismissBubble}
+            className="absolute right-1.5 top-1.5 z-10 hidden rounded-full bg-white/90 p-1 text-slate-500 shadow-sm hover:bg-slate-100 hover:text-slate-800 md:flex"
+            aria-label="Close Okusoma AI"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+          <button type="button" onClick={() => setOpen(true)} className="block w-full bg-white p-2 pt-6 md:pt-2">
             <MboleAvatar className="mx-auto h-20 w-full" />
           </button>
           <div className="border-t border-slate-100 p-3">
@@ -203,7 +221,7 @@ export default function MboleChat() {
           <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100" aria-label="Minimize chat">
             <Minimize2 className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100" aria-label="Close chat">
+          <button type="button" onClick={dismissBubble} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100" aria-label="Close chat">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -256,19 +274,6 @@ export default function MboleChat() {
           </div>
         )}
 
-        {escalating && (
-          <form onSubmit={submitTicket} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-            <p className="font-semibold text-slate-800">Forward to support</p>
-            <input required placeholder="Name" className="w-full rounded-lg border px-2 py-1.5" value={ticketForm.name} onChange={(e) => setTicketForm({ ...ticketForm, name: e.target.value })} />
-            <input required type="email" placeholder="Email" className="w-full rounded-lg border px-2 py-1.5" value={ticketForm.email} onChange={(e) => setTicketForm({ ...ticketForm, email: e.target.value })} />
-            <input placeholder="Phone" className="w-full rounded-lg border px-2 py-1.5" value={ticketForm.phone} onChange={(e) => setTicketForm({ ...ticketForm, phone: e.target.value })} />
-            <input placeholder="Institution" className="w-full rounded-lg border px-2 py-1.5" value={ticketForm.institution} onChange={(e) => setTicketForm({ ...ticketForm, institution: e.target.value })} />
-            <textarea required placeholder="Your question" rows={2} className="w-full rounded-lg border px-2 py-1.5" value={ticketForm.question} onChange={(e) => setTicketForm({ ...ticketForm, question: e.target.value })} />
-            <button type="submit" disabled={submitting} className="w-full rounded-lg bg-[#1a56db] py-2 font-semibold text-white disabled:opacity-60">
-              {submitting ? 'Sending…' : 'Send to Alpha Bridge'}
-            </button>
-          </form>
-        )}
       </div>
 
       <div className="border-t border-slate-200 p-2">
@@ -316,19 +321,27 @@ function MessageMeta({
         </p>
       ))}
       {actions.length > 0 && (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
           {actions.map((action: AiAction) =>
             action.href.startsWith('http') ? (
-              <a key={action.href} href={action.href} className="rounded-full bg-[#1a56db] px-2.5 py-1 text-[10px] font-semibold text-white">
+              <a key={action.href} href={action.href} className="text-[11px] font-medium text-[#1a56db] underline-offset-2 hover:underline">
                 {action.label}
               </a>
             ) : (
-              <Link key={action.href} to={action.href} className="rounded-full bg-[#1a56db] px-2.5 py-1 text-[10px] font-semibold text-white">
+              <Link key={action.href} to={action.href} className="text-[11px] font-medium text-[#1a56db] underline-offset-2 hover:underline">
                 {action.label}
               </Link>
             ),
           )}
         </div>
+      )}
+      {message.escalate && (
+        <p className="text-[11px] text-slate-500">
+          Still need help?{' '}
+          <Link to="/contact" className="font-medium text-[#1a56db] underline-offset-2 hover:underline">
+            Contact support
+          </Link>
+        </p>
       )}
       <div className="flex items-center gap-1 text-slate-400">
         <button type="button" onClick={onCopy} className="rounded p-0.5 hover:bg-white" aria-label="Copy response">

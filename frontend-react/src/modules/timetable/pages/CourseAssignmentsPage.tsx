@@ -9,7 +9,7 @@ import {
 } from '../../../api/timetable'
 import { useToast } from '../../../components/ui/ToastProvider'
 import { useAuth } from '../../../context/AuthContext'
-import { Field, Modal } from '../components/ttui'
+import { Field, GhostButton, Modal, ModalActions, PrimaryButton, SearchSelect } from '../components/ttui'
 
 type Assignment = {
   id: number
@@ -96,7 +96,7 @@ export default function CourseAssignmentsPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-slate-800">Course Assignments</h2>
-        {canManage && <button onClick={() => { setForm(empty); setShowForm(true) }} className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-800">+ Assign Course</button>}
+        {canManage && <button onClick={() => { setForm(empty); setShowForm(true) }} className="rounded-xl bg-[#1e3a5f] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#162d4a]">+ Assign Course</button>}
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -127,42 +127,55 @@ export default function CourseAssignmentsPage() {
         <Modal title="Assign Course" onClose={() => setShowForm(false)}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Course *">
-              <select value={String(form.course_id)} onChange={(e) => onCourseChange(e.target.value)} className="ttinput">
-                <option value="">Select course…</option>
-                {options?.courses.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
-              </select>
+              <SearchSelect
+                value={String(form.course_id)}
+                onChange={onCourseChange}
+                placeholder="Search course…"
+                options={(options?.courses || []).map((c) => ({ value: String(c.id), label: `${c.code} — ${c.name}` }))}
+              />
             </Field>
             <Field label="Teacher *">
-              <select value={String(form.teacher_id)} onChange={(e) => setForm({ ...form, teacher_id: e.target.value })} className="ttinput">
-                <option value="">Select teacher…</option>
-                {options?.teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
+              <SearchSelect
+                value={String(form.teacher_id)}
+                onChange={(v) => setForm({ ...form, teacher_id: v })}
+                placeholder="Search teacher…"
+                options={(options?.teachers || []).map((t) => ({ value: String(t.id), label: t.name }))}
+              />
             </Field>
             <Field label="Classroom">
-              <select value={String(form.classroom_id)} onChange={(e) => setForm({ ...form, classroom_id: e.target.value })} className="ttinput">
-                <option value="">—</option>
-                {options?.classrooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-              </select>
+              <SearchSelect
+                allowEmpty
+                value={String(form.classroom_id)}
+                onChange={(v) => setForm({ ...form, classroom_id: v })}
+                placeholder="Search classroom…"
+                options={(options?.classrooms || []).map((r) => ({ value: String(r.id), label: r.name }))}
+              />
             </Field>
             <Field label="Programme">
-              <select value={String(form.programme_id)} onChange={(e) => setForm({ ...form, programme_id: e.target.value, programme_semester_id: '' })} className="ttinput">
-                <option value="">—</option>
-                {options?.programmes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              <SearchSelect
+                allowEmpty
+                value={String(form.programme_id)}
+                onChange={(v) => setForm({ ...form, programme_id: v, programme_semester_id: '' })}
+                placeholder="Search programme…"
+                options={(options?.programmes || []).map((p) => ({ value: String(p.id), label: p.name }))}
+              />
             </Field>
             <Field label="Semester">
-              <select value={String(form.programme_semester_id)} onChange={(e) => setForm({ ...form, programme_semester_id: e.target.value })} className="ttinput">
-                <option value="">—</option>
-                {semestersForProgramme.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              <SearchSelect
+                allowEmpty
+                value={String(form.programme_semester_id)}
+                onChange={(v) => setForm({ ...form, programme_semester_id: v })}
+                placeholder="Search semester…"
+                options={semestersForProgramme.map((s) => ({ value: String(s.id), label: s.name }))}
+              />
             </Field>
             <Field label="Academic Year"><input value={String(form.academic_year)} onChange={(e) => setForm({ ...form, academic_year: e.target.value })} className="ttinput" placeholder="2026/2027" /></Field>
             <Field label="Expected Contact Hours"><input type="number" value={String(form.expected_contact_hours)} onChange={(e) => setForm({ ...form, expected_contact_hours: e.target.value })} className="ttinput" /></Field>
           </div>
-          <div className="mt-6 flex justify-end gap-3">
-            <button onClick={() => setShowForm(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600">Cancel</button>
-            <button onClick={submit} disabled={saving} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Assign'}</button>
-          </div>
+          <ModalActions>
+            <GhostButton onClick={() => setShowForm(false)}>Cancel</GhostButton>
+            <PrimaryButton onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Assign'}</PrimaryButton>
+          </ModalActions>
         </Modal>
       )}
     </div>

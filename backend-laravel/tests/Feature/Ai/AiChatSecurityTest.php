@@ -32,6 +32,49 @@ class AiChatSecurityTest extends TestCase
         }
     }
 
+    public function test_guest_asking_for_username_is_asked_for_phone()
+    {
+        $response = $this->postJson('/api/ai/chat', [
+            'message' => 'what is my username',
+            'visitor_token' => 'guest-username-test',
+        ]);
+
+        $response->assertStatus(200);
+        $reply = strtolower((string) $response->json('reply'));
+        $this->assertTrue(stripos($reply, 'whatsapp') !== false || stripos($reply, 'number') !== false);
+        $this->assertFalse((bool) preg_match('/all-in-one platform|assms \(/i', $reply));
+        $this->assertFalse((bool) preg_match('/your okusoma username is\s+\S+/i', $reply));
+    }
+
+    public function test_guest_gets_username_after_providing_phone()
+    {
+        $account = new \App\User();
+        $account->username = 'jane.doe';
+        $account->name = 'Jane';
+        $account->email = 'jane@example.com';
+        $otp = \Mockery::mock(\App\Services\Messaging\AuthOtpService::class);
+        $otp->shouldReceive('findUserByLogin')->once()->with('+256700000000')->andReturn($account);
+        $otp->shouldReceive('findUserByPhone')->never();
+        $this->app->instance(\App\Services\Messaging\AuthOtpService::class, $otp);
+
+        $token = 'guest-username-phone';
+        $ask = $this->postJson('/api/ai/chat', [
+            'message' => 'what is my username',
+            'visitor_token' => $token,
+        ]);
+        $ask->assertStatus(200);
+        $conversationId = $ask->json('conversation_id');
+
+        $found = $this->postJson('/api/ai/chat', [
+            'message' => '+256700000000',
+            'conversation_id' => $conversationId,
+            'visitor_token' => $token,
+        ]);
+        $found->assertStatus(200);
+        $this->assertTrue(stripos((string) $found->json('reply'), 'jane.doe') !== false);
+        $this->assertFalse((bool) preg_match('/password_hash|api_token/i', (string) $found->json('reply')));
+    }
+
     public function test_guest_asking_for_balance_is_asked_to_sign_in()
     {
         $response = $this->postJson('/api/ai/chat', [

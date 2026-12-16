@@ -6,6 +6,14 @@ use App\Modules\AiAssistant\Services\AiDataAccessService;
 use App\Modules\AiAssistant\Services\AiRequestContext;
 use App\Support\PlatformAccess;
 
+class CurrentAccountTool extends BaseAiTool
+{
+    public function name() { return 'current_account'; }
+    public function schema() { return $this->schemaFor('current_account', 'Get the signed-in user name, username and email. Never return passwords or tokens.'); }
+    public function allowed($user = null) { return (bool) $user; }
+    public function handle(array $args, AiRequestContext $ctx) { return app(AiDataAccessService::class)->currentAccount($ctx); }
+}
+
 class StudentProfileTool extends BaseAiTool
 {
     public function name() { return 'student_profile'; }

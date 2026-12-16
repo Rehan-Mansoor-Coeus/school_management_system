@@ -5,6 +5,7 @@ namespace App\Modules\AiAssistant\Services;
 require_once __DIR__.'/../Tools/PublicTools.php';
 require_once __DIR__.'/../Tools/AuthenticatedTools.php';
 
+use App\Modules\AiAssistant\Tools\CurrentAccountTool;
 use App\Modules\AiAssistant\Tools\ApplicationStatusTool;
 use App\Modules\AiAssistant\Tools\Contracts\AiTool;
 use App\Modules\AiAssistant\Tools\FinanceSummaryTool;
@@ -20,6 +21,7 @@ use App\Modules\AiAssistant\Tools\PasswordResetInstructionsTool;
 use App\Modules\AiAssistant\Tools\PlatformLicenseOverviewTool;
 use App\Modules\AiAssistant\Tools\PublicModulesTool;
 use App\Modules\AiAssistant\Tools\PublicPricingTool;
+use App\Modules\AiAssistant\Tools\RecoverUsernameTool;
 use App\Modules\AiAssistant\Tools\StudentBalanceTool;
 use App\Modules\AiAssistant\Tools\StudentCoursesTool;
 use App\Modules\AiAssistant\Tools\StudentProfileTool;
@@ -39,6 +41,8 @@ class AiToolRegistry
             new PublicPricingTool(),
             new PublicModulesTool(),
             new PasswordResetInstructionsTool(),
+            new RecoverUsernameTool(),
+            new CurrentAccountTool(),
             new StudentProfileTool(),
             new StudentBalanceTool(),
             new StudentResultsTool(),

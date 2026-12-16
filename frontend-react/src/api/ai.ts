@@ -31,6 +31,7 @@ export type AiChatMessage = {
   content: string
   sources?: AiSource[]
   actions?: AiAction[]
+  escalate?: boolean
   created_at?: string | null
   pending?: boolean
 }

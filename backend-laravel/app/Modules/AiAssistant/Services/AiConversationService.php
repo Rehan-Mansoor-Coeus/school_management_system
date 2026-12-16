@@ -85,6 +85,7 @@ class AiConversationService
         $conversation->messages()->delete();
         $conversation->summary = null;
         $conversation->save();
+        app(AiUsernameRecoveryService::class)->forget($conversation);
 
         return $conversation;
     }

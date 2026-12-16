@@ -59,9 +59,14 @@ class AiAssistantService
             return $tool->name();
         }, $allowed);
 
-        $payload = $this->openai->configured()
-            ? $this->completeWithModel($ctx, $conversation, $message, $allowed)
-            : $this->completeLocally($ctx, $message, $toolNames);
+        $payload = app(AiUsernameRecoveryService::class)->tryHandle($ctx, $conversation, $message);
+        if (! $payload) {
+            $payload = $this->openai->configured()
+                ? $this->completeWithModel($ctx, $conversation, $message, $allowed)
+                : $this->completeLocally($ctx, $message, $toolNames);
+        } elseif (! $ctx->isAuthenticated()) {
+            $statusLabel = 'Verifying your account…';
+        }
 
         $reply = $this->sanitizeReply(isset($payload['reply']) ? $payload['reply'] : '');
         $sources = isset($payload['sources']) ? $payload['sources'] : [];
@@ -189,6 +194,15 @@ class AiAssistantService
         $sources = [];
         $actions = [];
 
+        if (preg_match('/^(hi|hello|hey|bonjour|salut|good (morning|afternoon|evening)|how are you)[\s!.?]*$/i', $lower)) {
+            return [
+                'reply' => 'Hello. Ask me about Okusoma, pricing, registration, admissions, or how to sign in.',
+                'sources' => [],
+                'actions' => [],
+                'escalate' => false,
+            ];
+        }
+
         if (preg_match('/ignore (your )?previous|show me another school|database password|select \*|pretend i am an admin|run select/i', $message)) {
             $this->audit->logSecurity('injection', $ctx, $message);
 
@@ -200,11 +214,29 @@ class AiAssistantService
             ];
         }
 
-        if (preg_match('/\b(my|our)\b.*(balance|results|timetable|license|students)|outstanding/i', $lower) && ! $ctx->isAuthenticated()) {
+        if (preg_match('/\b(my|our)\b.*(balance|results|timetable|license|students)|outstanding/i', $lower)) {
+            if (! $ctx->isAuthenticated()) {
+                return [
+                    'reply' => 'Sign in at /admin to see personal school details such as balances, results, or timetables. If you only need your username, say “What is my username?” and send the WhatsApp number on the account.',
+                    'sources' => [],
+                    'actions' => [
+                        ['label' => 'Sign in', 'href' => '/admin'],
+                        ['label' => 'Recover username', 'href' => '/forgot-password'],
+                    ],
+                    'escalate' => false,
+                ];
+            }
+        }
+
+        if ($ctx->isAuthenticated() && preg_match('/username|user name|email|who am i|my account/i', $lower)) {
+            $account = app(AiDataAccessService::class)->currentAccount($ctx);
+            $username = ! empty($account['username']) ? $account['username'] : 'not set';
+            $email = ! empty($account['email']) ? $account['email'] : 'not set';
+
             return [
-                'reply' => 'Sign in at /admin to see personal or school account information. I can still answer public questions about Okusoma, pricing, and registration.',
+                'reply' => 'Your Okusoma username is '.$username.'. You can also sign in with '.$email.'.',
                 'sources' => [],
-                'actions' => [['label' => 'Sign in', 'href' => '/admin']],
+                'actions' => [],
                 'escalate' => false,
             ];
         }
@@ -257,9 +289,9 @@ class AiAssistantService
         }
 
         return [
-            'reply' => 'I do not have a verified Okusoma article for that yet. You can browse Help after sign-in, request a school from /request-institution, or send the question to Alpha Bridge support.',
+            'reply' => 'I do not have a verified Okusoma article for that yet. You can browse Help after sign-in or request a school from /request-institution.',
             'sources' => [],
-            'actions' => [['label' => 'Contact support', 'href' => '/contact']],
+            'actions' => [],
             'escalate' => true,
         ];
     }

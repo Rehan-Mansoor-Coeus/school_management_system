@@ -8,7 +8,7 @@ import {
 } from '../../../api/timetable'
 import { useToast } from '../../../components/ui/ToastProvider'
 import { useAuth } from '../../../context/AuthContext'
-import { Field, Modal } from '../components/ttui'
+import { Field, GhostButton, Modal, ModalActions, PrimaryButton, SearchSelect } from '../components/ttui'
 
 type Lesson = {
   id: number
@@ -86,7 +86,7 @@ export default function LessonLogPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-slate-800">Lesson Logs</h2>
-        {canLog && <button onClick={() => { setForm(empty); setShowForm(true) }} className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-800">+ Record Lesson</button>}
+        {canLog && <button onClick={() => { setForm(empty); setShowForm(true) }} className="rounded-xl bg-[#1e3a5f] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#162d4a]">+ Record Lesson</button>}
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -117,10 +117,15 @@ export default function LessonLogPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Field label="Course (assignment) *">
-                <select value={String(form.assignment_id)} onChange={(e) => setForm({ ...form, assignment_id: e.target.value })} className="ttinput">
-                  <option value="">Select…</option>
-                  {assignments.map((a) => <option key={a.id} value={a.id}>{a.course ? `${a.course.code} — ${a.course.name}` : `Assignment #${a.id}`} ({a.completed_contact_hours}/{a.expected_contact_hours}h)</option>)}
-                </select>
+                <SearchSelect
+                  value={String(form.assignment_id)}
+                  onChange={(v) => setForm({ ...form, assignment_id: v })}
+                  placeholder="Search course assignment…"
+                  options={assignments.map((a) => ({
+                    value: String(a.id),
+                    label: `${a.course ? `${a.course.code} — ${a.course.name}` : `Assignment #${a.id}`} (${a.completed_contact_hours}/${a.expected_contact_hours}h)`,
+                  }))}
+                />
               </Field>
             </div>
             <Field label="Date *"><input type="date" value={String(form.lesson_date)} onChange={(e) => setForm({ ...form, lesson_date: e.target.value })} className="ttinput" /></Field>
@@ -131,10 +136,10 @@ export default function LessonLogPage() {
             <div className="sm:col-span-2"><Field label="Remarks"><textarea value={String(form.remarks)} onChange={(e) => setForm({ ...form, remarks: e.target.value })} className="ttinput" rows={2} /></Field></div>
           </div>
           <p className="mt-3 text-xs text-slate-500">Provide either a duration or both start and end times. Contact hours update automatically.</p>
-          <div className="mt-6 flex justify-end gap-3">
-            <button onClick={() => setShowForm(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600">Cancel</button>
-            <button onClick={submit} disabled={saving} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Save'}</button>
-          </div>
+          <ModalActions>
+            <GhostButton onClick={() => setShowForm(false)}>Cancel</GhostButton>
+            <PrimaryButton onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Save'}</PrimaryButton>
+          </ModalActions>
         </Modal>
       )}
     </div>

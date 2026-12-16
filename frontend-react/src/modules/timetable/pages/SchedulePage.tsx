@@ -11,7 +11,7 @@ import {
 } from '../../../api/timetable'
 import { useToast } from '../../../components/ui/ToastProvider'
 import { useAuth } from '../../../context/AuthContext'
-import { Field, Modal } from '../components/ttui'
+import { Field, GhostButton, Modal, ModalActions, PrimaryButton, SearchSelect } from '../components/ttui'
 
 type Entry = {
   id: number
@@ -113,21 +113,33 @@ export default function SchedulePage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap gap-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Programme</label>
-            <select value={filters.programme_id} onChange={(e) => setFilters({ ...filters, programme_id: e.target.value, programme_semester_id: '' })} className="ttinput min-w-[180px]">
-              <option value="">All programmes</option>
-              {options?.programmes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#1e3a5f]/70">Programme</label>
+            <div className="min-w-[200px]">
+              <SearchSelect
+                allowEmpty
+                emptyLabel="All programmes"
+                value={filters.programme_id}
+                onChange={(v) => setFilters({ ...filters, programme_id: v, programme_semester_id: '' })}
+                placeholder="Search programme…"
+                options={(options?.programmes || []).map((p) => ({ value: String(p.id), label: p.name }))}
+              />
+            </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Semester</label>
-            <select value={filters.programme_semester_id} onChange={(e) => setFilters({ ...filters, programme_semester_id: e.target.value })} className="ttinput min-w-[160px]">
-              <option value="">All semesters</option>
-              {(options?.programme_semesters || []).filter((s) => !filters.programme_id || s.programme_id === Number(filters.programme_id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#1e3a5f]/70">Semester</label>
+            <div className="min-w-[180px]">
+              <SearchSelect
+                allowEmpty
+                emptyLabel="All semesters"
+                value={filters.programme_semester_id}
+                onChange={(v) => setFilters({ ...filters, programme_semester_id: v })}
+                placeholder="Search semester…"
+                options={(options?.programme_semesters || []).filter((s) => !filters.programme_id || s.programme_id === Number(filters.programme_id)).map((s) => ({ value: String(s.id), label: s.name }))}
+              />
+            </div>
           </div>
         </div>
-        {canManage && <button onClick={() => { setForm(emptyForm); setConflicts([]); setShowForm(true) }} className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-800">+ Add Slot</button>}
+        {canManage && <button onClick={() => { setForm(emptyForm); setConflicts([]); setShowForm(true) }} className="rounded-xl bg-[#1e3a5f] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#162d4a]">+ Add Slot</button>}
       </div>
 
       {loading ? (
@@ -178,48 +190,64 @@ export default function SchedulePage() {
           )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Course *">
-              <select value={String(form.course_id)} onChange={(e) => setForm({ ...form, course_id: e.target.value })} className="ttinput">
-                <option value="">Select…</option>
-                {options?.courses.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
-              </select>
+              <SearchSelect
+                value={String(form.course_id)}
+                onChange={(v) => setForm({ ...form, course_id: v })}
+                placeholder="Search course…"
+                options={(options?.courses || []).map((c) => ({ value: String(c.id), label: `${c.code} — ${c.name}` }))}
+              />
             </Field>
             <Field label="Teacher">
-              <select value={String(form.teacher_id)} onChange={(e) => setForm({ ...form, teacher_id: e.target.value })} className="ttinput">
-                <option value="">—</option>
-                {options?.teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
+              <SearchSelect
+                allowEmpty
+                value={String(form.teacher_id)}
+                onChange={(v) => setForm({ ...form, teacher_id: v })}
+                placeholder="Search teacher…"
+                options={(options?.teachers || []).map((t) => ({ value: String(t.id), label: t.name }))}
+              />
             </Field>
             <Field label="Classroom">
-              <select value={String(form.classroom_id)} onChange={(e) => setForm({ ...form, classroom_id: e.target.value })} className="ttinput">
-                <option value="">—</option>
-                {options?.classrooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-              </select>
+              <SearchSelect
+                allowEmpty
+                value={String(form.classroom_id)}
+                onChange={(v) => setForm({ ...form, classroom_id: v })}
+                placeholder="Search classroom…"
+                options={(options?.classrooms || []).map((r) => ({ value: String(r.id), label: r.name }))}
+              />
             </Field>
             <Field label="Programme">
-              <select value={String(form.programme_id)} onChange={(e) => setForm({ ...form, programme_id: e.target.value, programme_semester_id: '' })} className="ttinput">
-                <option value="">—</option>
-                {options?.programmes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              <SearchSelect
+                allowEmpty
+                value={String(form.programme_id)}
+                onChange={(v) => setForm({ ...form, programme_id: v, programme_semester_id: '' })}
+                placeholder="Search programme…"
+                options={(options?.programmes || []).map((p) => ({ value: String(p.id), label: p.name }))}
+              />
             </Field>
             <Field label="Semester">
-              <select value={String(form.programme_semester_id)} onChange={(e) => setForm({ ...form, programme_semester_id: e.target.value })} className="ttinput">
-                <option value="">—</option>
-                {semestersForProgramme.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              <SearchSelect
+                allowEmpty
+                value={String(form.programme_semester_id)}
+                onChange={(v) => setForm({ ...form, programme_semester_id: v })}
+                placeholder="Search semester…"
+                options={semestersForProgramme.map((s) => ({ value: String(s.id), label: s.name }))}
+              />
             </Field>
             <Field label="Day *">
-              <select value={String(form.day_of_week)} onChange={(e) => setForm({ ...form, day_of_week: e.target.value })} className="ttinput">
-                {[1, 2, 3, 4, 5, 6, 7].map((d) => <option key={d} value={d}>{DAY_LABELS[d]}</option>)}
-              </select>
+              <SearchSelect
+                value={String(form.day_of_week)}
+                onChange={(v) => setForm({ ...form, day_of_week: v })}
+                options={[1, 2, 3, 4, 5, 6, 7].map((d) => ({ value: String(d), label: DAY_LABELS[d] }))}
+              />
             </Field>
             <Field label="Start Time *"><input type="time" value={String(form.start_time)} onChange={(e) => setForm({ ...form, start_time: e.target.value })} className="ttinput" /></Field>
             <Field label="End Time *"><input type="time" value={String(form.end_time)} onChange={(e) => setForm({ ...form, end_time: e.target.value })} className="ttinput" /></Field>
           </div>
-          <div className="mt-6 flex justify-end gap-3">
-            <button onClick={() => setShowForm(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600">Cancel</button>
-            {conflicts.length > 0 && <button onClick={() => submit(true)} disabled={saving} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">Force Save</button>}
-            <button onClick={() => submit(false)} disabled={saving} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Save'}</button>
-          </div>
+          <ModalActions>
+            <GhostButton onClick={() => setShowForm(false)}>Cancel</GhostButton>
+            {conflicts.length > 0 && <button type="button" onClick={() => submit(true)} disabled={saving} className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">Force Save</button>}
+            <PrimaryButton onClick={() => submit(false)} disabled={saving}>{saving ? 'Saving…' : 'Save'}</PrimaryButton>
+          </ModalActions>
         </Modal>
       )}
     </div>

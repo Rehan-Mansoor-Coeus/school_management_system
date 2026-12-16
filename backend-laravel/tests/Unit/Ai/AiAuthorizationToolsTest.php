@@ -56,6 +56,7 @@ class AiAuthorizationToolsTest extends TestCase
         $this->assertContains('knowledge_search', $names);
         $this->assertContains('public_pricing', $names);
         $this->assertContains('password_reset_instructions', $names);
+        $this->assertContains('recover_username', $names);
         $this->assertNotContains('student_balance', $names);
         $this->assertNotContains('finance_summary', $names);
     }

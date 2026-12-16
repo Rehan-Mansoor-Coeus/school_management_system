@@ -90,6 +90,16 @@ class AiKnowledgeSeeder extends Seeder
                 'content' => 'On the Okusoma login page (/admin), select Forgot Password. Enter the email, username, or WhatsApp number connected to your account. Enter the OTP sent to WhatsApp, then set a new password. Okusoma never asks for your current password in chat and never shows another user’s password or password hash.',
             ],
             [
+                'slug' => 'username-recovery',
+                'title' => 'Forgot username',
+                'category' => 'troubleshooting',
+                'audience' => 'public',
+                'keywords' => 'username, forgot username, user name, login, whatsapp, otp',
+                'source_type' => 'help',
+                'source_reference' => 'Forgot username',
+                'content' => 'If you forgot your Okusoma username, say “What is my username?” in this chat and reply with the WhatsApp number on your account. The assistant will show the username. Sign-in still requires your password and a WhatsApp OTP. If you forgot the password, use Forgot Password on /forgot-password. Knowing a username is not enough to open the account. Okusoma never asks for your password in chat.',
+            ],
+            [
                 'slug' => 'login-problems',
                 'title' => 'Login problems',
                 'category' => 'troubleshooting',
@@ -97,7 +107,7 @@ class AiKnowledgeSeeder extends Seeder
                 'keywords' => 'login, sign in, locked, inactive, 401',
                 'source_type' => 'help',
                 'source_reference' => 'Login problems',
-                'content' => 'Staff sign in at /admin with email, username, or phone plus password. Students can also use /register then sign in. If login fails: check the identifier, use Forgot Password, and confirm the account is active. Inactive or deleted accounts cannot sign in. After idle time the session expires and you must sign in again.',
+                'content' => 'Staff sign in at /admin with email, username, or phone plus password. If the account has a WhatsApp number, Okusoma then sends a login OTP. Students can also use /register then sign in. If login fails: check the identifier, enter the WhatsApp code, use Forgot Password, and confirm the account is active. Inactive or deleted accounts cannot sign in. After idle time the session expires and you must sign in again.',
             ],
             [
                 'slug' => 'admissions-flow',

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Timetable\Concerns\ResolvesInstitution;
 use App\Modules\Timetable\Models\TimetableEntry;
 use App\Modules\Timetable\Models\TimetableSetting;
+use App\Modules\Timetable\Services\TimetableAiService;
 use App\Modules\Timetable\Services\TimetableGeneratorService;
 use App\Modules\Timetable\Services\TimetableService;
 use App\Modules\Timetable\Services\WorkloadService;
@@ -18,12 +19,14 @@ class TimetableController extends Controller
     protected $service;
     protected $generator;
     protected $workload;
+    protected $ai;
 
-    public function __construct(TimetableService $service, TimetableGeneratorService $generator, WorkloadService $workload)
+    public function __construct(TimetableService $service, TimetableGeneratorService $generator, WorkloadService $workload, TimetableAiService $ai)
     {
         $this->service = $service;
         $this->generator = $generator;
         $this->workload = $workload;
+        $this->ai = $ai;
     }
 
     public function index(Request $request)
@@ -42,7 +45,7 @@ class TimetableController extends Controller
         $institutionId = $this->institutionId();
 
         $conflicts = $this->service->detectConflicts($institutionId, $data);
-        if (! empty($conflicts) && ! $request->boolean('force')) {
+        if (! empty($conflicts) && ! filter_var($request->input('force'), FILTER_VALIDATE_BOOLEAN)) {
             return response()->json(['success' => false, 'message' => 'Scheduling conflict detected.', 'conflicts' => $conflicts], 422);
         }
 
@@ -59,7 +62,7 @@ class TimetableController extends Controller
 
         $merged = array_merge($entry->toArray(), $data);
         $conflicts = $this->service->detectConflicts($this->institutionId(), $merged, $entry->id);
-        if (! empty($conflicts) && ! $request->boolean('force')) {
+        if (! empty($conflicts) && ! filter_var($request->input('force'), FILTER_VALIDATE_BOOLEAN)) {
             return response()->json(['success' => false, 'message' => 'Scheduling conflict detected.', 'conflicts' => $conflicts], 422);
         }
 
@@ -101,9 +104,45 @@ class TimetableController extends Controller
             'programme_semester_id' => 'nullable|integer',
             'academic_year' => 'nullable|string|max:50',
             'replace' => 'nullable|boolean',
+            'instructions' => 'nullable|string|max:4000',
         ]);
 
-        $result = $this->generator->generate($this->institutionId(), (int) auth()->id(), $params);
+        $instructions = trim((string) ($params['instructions'] ?? ''));
+        unset($params['instructions']);
+
+        if ($instructions !== '') {
+            $result = $this->ai->generateWithInstructions($this->institutionId(), (int) auth()->id(), $params, $instructions);
+        } else {
+            $result = $this->generator->generate($this->institutionId(), (int) auth()->id(), $params);
+        }
+
+        return response()->json(['success' => true, 'data' => $result]);
+    }
+
+    public function aiAssistant(Request $request)
+    {
+        $data = $request->validate([
+            'message' => 'required|string|max:4000',
+            'apply' => 'nullable',
+            'slots' => 'nullable|array',
+            'history' => 'nullable|array',
+            'department_id' => 'nullable|integer',
+            'programme_id' => 'nullable|integer',
+            'programme_semester_id' => 'nullable|integer',
+            'academic_year' => 'nullable|string|max:50',
+            'replace' => 'nullable',
+        ]);
+
+        $result = $this->ai->chat($this->institutionId(), (int) auth()->id(), $data['message'], [
+            'apply' => filter_var($request->input('apply'), FILTER_VALIDATE_BOOLEAN),
+            'slots' => isset($data['slots']) ? $data['slots'] : [],
+            'history' => isset($data['history']) ? $data['history'] : [],
+            'department_id' => $data['department_id'] ?? null,
+            'programme_id' => $data['programme_id'] ?? null,
+            'programme_semester_id' => $data['programme_semester_id'] ?? null,
+            'academic_year' => $data['academic_year'] ?? null,
+            'replace' => filter_var($request->input('replace'), FILTER_VALIDATE_BOOLEAN),
+        ]);
 
         return response()->json(['success' => true, 'data' => $result]);
     }

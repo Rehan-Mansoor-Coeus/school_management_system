@@ -13,6 +13,7 @@ type SearchableSelectProps = {
   emptyLabel?: string
   className?: string
   disabled?: boolean
+  compact?: boolean
 }
 
 export default function SearchableSelect({
@@ -23,6 +24,7 @@ export default function SearchableSelect({
   emptyLabel = 'No matches found',
   className = '',
   disabled = false,
+  compact = false,
 }: SearchableSelectProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -77,7 +79,9 @@ export default function SearchableSelect({
           setQuery(event.target.value)
           setOpen(true)
         }}
-        className={`w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/15 ${disabled ? 'cursor-not-allowed bg-slate-100 opacity-80' : ''}`}
+        className={compact
+          ? `w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/15 ${disabled ? 'cursor-not-allowed bg-slate-100 opacity-80' : ''}`
+          : `w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/15 ${disabled ? 'cursor-not-allowed bg-slate-100 opacity-80' : ''}`}
       />
       {open && !disabled && (
         <div className="absolute z-[100] mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">

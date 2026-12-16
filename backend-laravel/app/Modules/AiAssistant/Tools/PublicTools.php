@@ -104,3 +104,30 @@ class PasswordResetInstructionsTool extends BaseAiTool
         return app(AiDataAccessService::class)->passwordResetInstructions();
     }
 }
+
+class RecoverUsernameTool extends BaseAiTool
+{
+    public function name()
+    {
+        return 'recover_username';
+    }
+
+    public function schema()
+    {
+        return $this->schemaFor(
+            'recover_username',
+            'Look up an Okusoma username from the WhatsApp number or email the guest provides. Return only the username. Never return passwords, tokens, or other account data. Never invent a username.',
+            [
+                'identifier' => ['type' => 'string', 'description' => 'Registered WhatsApp number or email'],
+            ],
+            ['identifier']
+        );
+    }
+
+    public function handle(array $args, AiRequestContext $ctx)
+    {
+        return app(AiDataAccessService::class)->recoverUsername(
+            isset($args['identifier']) ? $args['identifier'] : ''
+        );
+    }
+}

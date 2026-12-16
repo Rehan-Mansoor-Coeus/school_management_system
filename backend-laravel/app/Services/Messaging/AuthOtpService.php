@@ -122,6 +122,106 @@ class AuthOtpService
         return ['success' => true, 'message' => 'If an account exists, your username was sent to WhatsApp.'];
     }
 
+    public function requestLoginOtp(User $user): array
+    {
+        $phone = $this->resolveUserPhone($user);
+        if (! $phone) {
+            return [
+                'success' => false,
+                'no_phone' => true,
+                'message' => 'This account has no WhatsApp number for login verification.',
+            ];
+        }
+
+        $institutionId = (int) ($user->institution_id ?: 0);
+        $result = $this->sendPhoneOtp(
+            $institutionId,
+            $phone,
+            'auth',
+            'login',
+            'Login verification'
+        );
+
+        if (! ($result['success'] ?? false)) {
+            return $result;
+        }
+
+        $token = Str::random(40);
+        Cache::put("login_otp_challenge:{$token}", [
+            'user_id' => $user->id,
+            'phone' => $phone,
+            'institution_id' => $institutionId,
+        ], now()->addMinutes(15));
+
+        $hint = $this->maskPhone($phone);
+
+        return [
+            'success' => true,
+            'login_challenge' => $token,
+            'phone_hint' => $hint,
+            'message' => 'A verification code was sent to WhatsApp '.$hint.'.',
+            'expires_at' => isset($result['expires_at']) ? $result['expires_at'] : null,
+        ];
+    }
+
+    public function verifyLoginOtp(string $challenge, string $otp): array
+    {
+        $key = "login_otp_challenge:{$challenge}";
+        $payload = Cache::get($key);
+        if (! $payload) {
+            return ['success' => false, 'message' => 'Login session expired. Sign in again.'];
+        }
+
+        $result = $this->verifyPhoneOtp(
+            (int) $payload['institution_id'],
+            $payload['phone'],
+            'auth',
+            'login',
+            $otp
+        );
+        if (! ($result['success'] ?? false)) {
+            return $result;
+        }
+
+        Cache::forget($key);
+
+        return [
+            'success' => true,
+            'user_id' => (int) $payload['user_id'],
+        ];
+    }
+
+    public function resendLoginOtp(string $challenge): array
+    {
+        $key = "login_otp_challenge:{$challenge}";
+        $payload = Cache::get($key);
+        if (! $payload) {
+            return ['success' => false, 'message' => 'Login session expired. Sign in again.'];
+        }
+
+        $result = $this->sendPhoneOtp(
+            (int) $payload['institution_id'],
+            $payload['phone'],
+            'auth',
+            'login',
+            'Login verification'
+        );
+
+        if (! ($result['success'] ?? false)) {
+            return $result;
+        }
+
+        $hint = $this->maskPhone($payload['phone']);
+
+        return [
+            'success' => true,
+            'login_challenge' => $challenge,
+            'phone_hint' => $hint,
+            'message' => 'A new verification code was sent to WhatsApp '.$hint.'.',
+            'expires_at' => isset($result['expires_at']) ? $result['expires_at'] : null,
+        ];
+    }
+
     public function requestPasswordResetOtp(string $login): array
     {
         $user = $this->findUserByLogin($login) ?: $this->findUserByPhone($login);
@@ -362,5 +462,15 @@ class AuthOtpService
         }
 
         return $this->whatsapp->normalizePhoneNumber($phone) ?: $phone;
+    }
+
+    protected function maskPhone($phone)
+    {
+        $digits = preg_replace('/\D/', '', (string) $phone);
+        if (strlen($digits) < 4) {
+            return 'your WhatsApp number';
+        }
+
+        return '••••'.substr($digits, -4);
     }
 }

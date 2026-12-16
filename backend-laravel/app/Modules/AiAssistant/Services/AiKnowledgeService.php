@@ -138,14 +138,18 @@ class AiKnowledgeService
 
     protected function keywordSearch($query, $builder, $limit)
     {
-        $terms = preg_split('/\s+/', Str::lower($query));
+        $terms = $this->significantTerms($query);
+        if (! $terms) {
+            return [];
+        }
         $clone = clone $builder;
+        $searchQuery = implode(' ', $terms);
 
         if (Schema::getConnection()->getDriverName() === 'pgsql' && Schema::hasColumn('ai_knowledge_articles', 'search_vector')) {
             try {
                 $rows = $clone->whereRaw(
                     "search_vector @@ plainto_tsquery('simple', ?)",
-                    [$query]
+                    [$searchQuery]
                 )->limit($limit)->get();
                 if ($rows->isNotEmpty()) {
                     return $this->formatArticles($rows);
@@ -155,12 +159,14 @@ class AiKnowledgeService
         }
 
         $clone = clone $builder;
-        $clone->where(function ($q) use ($query) {
-            $like = '%'.$query.'%';
-            $q->where('title', 'like', $like)
-                ->orWhere('keywords', 'like', $like)
-                ->orWhere('content', 'like', $like)
-                ->orWhere('search_text', 'like', $like);
+        $clone->where(function ($q) use ($terms) {
+            foreach ($terms as $term) {
+                $like = '%'.$term.'%';
+                $q->orWhere('title', 'like', $like)
+                    ->orWhere('keywords', 'like', $like)
+                    ->orWhere('content', 'like', $like)
+                    ->orWhere('search_text', 'like', $like);
+            }
         });
 
         $rows = $clone->limit(20)->get();
@@ -168,9 +174,6 @@ class AiKnowledgeService
             $hay = Str::lower($article->title.' '.$article->keywords.' '.$article->content);
             $score = 0;
             foreach ($terms as $term) {
-                if ($term === '') {
-                    continue;
-                }
                 if (strpos(Str::lower($article->title), $term) !== false) {
                     $score += 5;
                 }
@@ -180,7 +183,9 @@ class AiKnowledgeService
             }
 
             return ['article' => $article, 'score' => $score];
-        })->sortByDesc('score')->take($limit)->values();
+        })->sortByDesc('score')->filter(function ($row) {
+            return $row['score'] >= 5;
+        })->take($limit)->values();
 
         return $this->formatArticles($scored->pluck('article'));
     }
@@ -253,6 +258,26 @@ class AiKnowledgeService
         }
 
         return $out;
+    }
+
+    protected function significantTerms($query)
+    {
+        $stop = [
+            'a', 'an', 'the', 'is', 'are', 'was', 'were', 'what', 'which', 'who',
+            'whom', 'how', 'do', 'does', 'did', 'can', 'could', 'my', 'our', 'me',
+            'i', 'you', 'we', 'to', 'for', 'of', 'in', 'on', 'and', 'or', 'please',
+        ];
+        $terms = preg_split('/\s+/', Str::lower(trim((string) $query)));
+        $kept = [];
+        foreach ($terms as $term) {
+            $term = trim($term, " \t\n\r\0\x0B?!.,'\"");
+            if ($term === '' || in_array($term, $stop, true) || mb_strlen($term) < 3) {
+                continue;
+            }
+            $kept[] = $term;
+        }
+
+        return array_values(array_unique($kept));
     }
 
     protected function chunk($text, $size = 700)

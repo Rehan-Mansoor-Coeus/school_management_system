@@ -9,7 +9,7 @@ import {
 } from '../../../api/timetable'
 import { useToast } from '../../../components/ui/ToastProvider'
 import { useAuth } from '../../../context/AuthContext'
-import { Field, Modal } from '../components/ttui'
+import { Field, GhostButton, Modal, ModalActions, PrimaryButton, SearchSelect } from '../components/ttui'
 
 type Room = { id: number; name: string; building?: string | null; capacity: number; room_type: string; is_active: boolean }
 
@@ -64,7 +64,7 @@ export default function ClassroomsPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-slate-800">Classrooms</h2>
-        {canManage && <button onClick={openCreate} className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-800">+ New Classroom</button>}
+        {canManage && <button onClick={openCreate} className="rounded-xl bg-[#1e3a5f] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#162d4a]">+ New Classroom</button>}
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -99,16 +99,18 @@ export default function ClassroomsPage() {
             <Field label="Building"><input value={String(form.building)} onChange={(e) => setForm({ ...form, building: e.target.value })} className="ttinput" /></Field>
             <Field label="Capacity"><input type="number" value={String(form.capacity)} onChange={(e) => setForm({ ...form, capacity: e.target.value })} className="ttinput" /></Field>
             <Field label="Room Type">
-              <select value={String(form.room_type)} onChange={(e) => setForm({ ...form, room_type: e.target.value })} className="ttinput">
-                {Object.entries(ROOM_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              <SearchSelect
+                value={String(form.room_type)}
+                onChange={(v) => setForm({ ...form, room_type: v })}
+                options={Object.entries(ROOM_TYPE_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+              />
             </Field>
-            <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={Boolean(form.is_active)} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="h-4 w-4" />Active</label>
+            <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={Boolean(form.is_active)} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="h-4 w-4 accent-[#1e3a5f]" />Active</label>
           </div>
-          <div className="mt-6 flex justify-end gap-3">
-            <button onClick={() => setShowForm(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600">Cancel</button>
-            <button onClick={submit} disabled={saving} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Save'}</button>
-          </div>
+          <ModalActions>
+            <GhostButton onClick={() => setShowForm(false)}>Cancel</GhostButton>
+            <PrimaryButton onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Save'}</PrimaryButton>
+          </ModalActions>
         </Modal>
       )}
     </div>

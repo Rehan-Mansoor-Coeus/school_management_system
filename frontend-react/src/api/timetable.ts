@@ -172,6 +172,32 @@ export async function generateTimetable(payload: Record<string, unknown>) {
   return unwrap(data)
 }
 
+export type TimetableAiGrid = Record<string, Array<{
+  start?: string
+  end?: string
+  course_code?: string
+  course_name?: string
+  teacher?: string
+  classroom?: string
+}>>
+
+export type TimetableAiResult = {
+  reply: string
+  grid?: TimetableAiGrid
+  slots?: Array<Record<string, unknown>>
+  notes?: string[]
+  provider?: string
+  created?: number
+  skipped?: unknown[]
+  unscheduled?: unknown[]
+  message?: string
+}
+
+export async function askTimetableAi(payload: Record<string, unknown>) {
+  const { data } = await api.post<ApiEnvelope<TimetableAiResult>>('/timetable/ai-assistant', payload)
+  return unwrap(data)
+}
+
 // ---- Lesson logs ----
 export async function fetchLessons(params?: Params) {
   const { data } = await api.get<ApiEnvelope<unknown[]>>('/timetable/lessons', { params: clean(params) })
