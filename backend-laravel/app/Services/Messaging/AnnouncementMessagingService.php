@@ -228,10 +228,6 @@ class AnnouncementMessagingService
     {
         $parts = [];
 
-        if ($announcement->reference) {
-            $parts[] = 'Ref: '.$announcement->reference;
-        }
-
         $parts = array_merge($parts, array_filter([
             $this->personalize($announcement->header_html, $announcement, $recipient, $institutionName),
             $this->personalize($announcement->body_html, $announcement, $recipient, $institutionName),
@@ -242,7 +238,27 @@ class AnnouncementMessagingService
         $text = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>', '</div>'], "\n", $html)));
         $text = $text !== '' ? $text : ($announcement->title ?: 'Announcement');
 
-        return $this->formatter->appendBrand($text, $institutionName);
+        if ($this->formatter->isBranded($text)) {
+            return $text;
+        }
+
+        $lines = [];
+        if ($announcement->reference) {
+            $lines[] = $this->formatter->field('Reference', (string) $announcement->reference, '▫️', 'Référence');
+        }
+        $lines[] = $this->formatter->greeting($recipient->name);
+        $lines[] = $text;
+
+        $title = trim((string) ($announcement->title ?: 'ANNOUNCEMENT'));
+
+        return $this->formatter->format(
+            $title,
+            null,
+            $lines,
+            $institutionName,
+            '📢',
+            'ANNONCE'
+        );
     }
 
     protected function personalize($template, Announcement $announcement, AnnouncementRecipient $recipient, $institutionName = null): string
@@ -286,7 +302,7 @@ class AnnouncementMessagingService
             'institution_id' => $announcement->institution_id,
             'announcement_id' => $announcement->id,
             'recipient_id' => $recipient->id,
-            'provider' => 'wasenderapi',
+            'provider' => \App\Services\Mai\MaiApiSend::enabled() ? 'whatsmai' : 'wasenderapi',
             'phone_number' => $phone,
             'message' => $message ?: $announcement->title,
             'attachment_path' => $attachmentPath,

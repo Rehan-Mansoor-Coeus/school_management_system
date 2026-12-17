@@ -38,6 +38,15 @@ return [
         'announcement_content_sid' => env('TWILIO_WHATSAPP_ANNOUNCEMENT_CONTENT_SID'),
     ],
 
+    'whatsapp' => [
+        'provider' => env('WHATSAPP_PROVIDER', 'wasender'),
+        'mai_access_token' => env('MAI_ACCESS_TOKEN', ''),
+        'mai_access_token_fallback' => env('MAI_ACCESS_TOKEN_FALLBACK', ''),
+        'mai_webhook_secret' => env('MAI_WEBHOOK_SECRET', ''),
+        'mai_webhook_secret_fallback' => env('MAI_WEBHOOK_SECRET_FALLBACK', ''),
+        'mai_api_url' => env('MAI_API_URL', 'https://whatsmai.com/api/send-message'),
+    ],
+
     'wasender' => [
         'provider' => env('WHATSAPP_PROVIDER', 'wasender'),
         'mai_access_token' => env('MAI_ACCESS_TOKEN', ''),

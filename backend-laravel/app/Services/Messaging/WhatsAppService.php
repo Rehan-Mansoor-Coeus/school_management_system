@@ -6,7 +6,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Unified WasenderAPI WhatsApp service for text, OTP, documents, and media.
+ * Unified WhatsApp service (Whats MAI preferred, Wasender fallback).
+ * Outbound text is branded with NotificationMessageFormatter headings.
  */
 class WhatsAppService
 {
@@ -87,10 +88,49 @@ class WhatsAppService
 
     public function sendTextMessage(string $toPhone, string $text, string $messageType = 'text'): array
     {
-        return $this->postMessage([
+        $payload = [
             'to' => $toPhone,
-            'text' => $text,
-        ], $messageType);
+            'text' => $this->ensureBrandedText($text, $messageType),
+        ];
+        if ($messageType === 'otp') {
+            $payload['purpose'] = 'otp';
+            $payload['referenceId'] = 'otp-'.bin2hex(random_bytes(8));
+            $payload['expires_in'] = 600;
+        }
+
+        return $this->postMessage($payload, $messageType);
+    }
+
+    /**
+     * Ensure Beyond/Okusoma-style headings when callers pass plain text.
+     */
+    protected function ensureBrandedText(string $text, string $messageType = 'text'): string
+    {
+        $text = trim($text);
+        if ($text === '') {
+            return $text;
+        }
+
+        $formatter = new NotificationMessageFormatter();
+        if ($formatter->isBranded($text)) {
+            return $text;
+        }
+
+        $headerMap = [
+            'otp' => ['AUTHENTICATION', 'AUTHENTIFICATION', '🔐'],
+            'account_created' => ['ACCOUNT CREATED', 'COMPTE CRÉÉ', '✅'],
+            'institution_request_admin' => ['NEW INSTITUTION REQUEST', 'NOUVELLE DEMANDE D’ÉTABLISSEMENT', '📥'],
+            'institution_request_approved' => ['INSTITUTION APPROVED', 'ÉTABLISSEMENT APPROUVÉ', '✅'],
+            'admission_letter' => ['ADMISSION', 'ADMISSION', '🎓'],
+            'rejection_letter' => ['APPLICATION UPDATE', 'MISE À JOUR DE CANDIDATURE', '📌'],
+            'application_status' => ['APPLICATION STATUS', 'STATUT DE CANDIDATURE', '📥'],
+            'document' => ['DOCUMENT', 'DOCUMENT', '📎'],
+            'image' => ['UPDATE', 'MISE À JOUR', '📌'],
+        ];
+
+        $meta = $headerMap[$messageType] ?? ['NOTIFICATION', 'NOTIFICATION', '📌'];
+
+        return $formatter->format($meta[0], null, [$text], null, $meta[2], $meta[1]);
     }
 
     public function sendDocumentMessage(string $toPhone, string $documentUrl, ?string $text = null, ?string $fileName = null): array
@@ -130,6 +170,26 @@ class WhatsAppService
 
         if (! Storage::disk('public')->exists($storagePath)) {
             return ['success' => false, 'error' => 'Attachment file not found.', 'public_url' => null];
+        }
+
+        // Whats MAI fetches HTTPS URLs; publish a public copy instead of Wasender upload.
+        if (\App\Services\Mai\MaiApiSend::enabled()) {
+            $absolute = Storage::disk('public')->path($storagePath);
+            $name = basename($storagePath);
+            $url = \App\Services\Mai\MaiApiSend::publish($absolute, $name);
+            if ($url === '') {
+                $url = $this->publicUrlForStoragePath($storagePath);
+            }
+            if (! $url) {
+                return ['success' => false, 'error' => 'Unable to publish file for Whats MAI.', 'public_url' => null];
+            }
+
+            return [
+                'success' => true,
+                'public_url' => $url,
+                'provider_response' => null,
+                'error' => null,
+            ];
         }
 
         $mimeType = $mimeType ?: Storage::disk('public')->mimeType($storagePath) ?: 'application/octet-stream';
@@ -176,7 +236,7 @@ class WhatsAppService
     protected function postMessage(array $payload, string $messageType = 'text'): array
     {
         if (! $this->isConfigured()) {
-            return $this->failure('WhatsApp API is not configured. Set WASENDER_API_KEY in .env.', $payload['to'] ?? null);
+            return $this->failure('WhatsApp API is not configured. Set WHATSAPP_PROVIDER=mai and MAI_ACCESS_TOKEN in .env.', $payload['to'] ?? null);
         }
 
         $to = $this->normalizePhoneNumber((string) ($payload['to'] ?? ''));
@@ -185,6 +245,11 @@ class WhatsAppService
         }
 
         $payload['to'] = $to;
+        if (isset($payload['text']) && is_string($payload['text']) && $messageType !== 'otp') {
+            // Captions on media also get branded headings when plain.
+            $payload['text'] = $this->ensureBrandedText($payload['text'], $messageType);
+        }
+
         if (\App\Services\Mai\MaiApiSend::enabled()) {
             $sent = \App\Services\Mai\MaiApiSend::send($payload);
             if (empty($sent['success'])) {
@@ -193,7 +258,7 @@ class WhatsAppService
 
             return [
                 'success' => true,
-                'status' => 'sent',
+                'status' => ! empty($sent['queued']) ? 'queued' : 'sent',
                 'message_type' => $messageType,
                 'error' => null,
                 'phone_number' => $to,

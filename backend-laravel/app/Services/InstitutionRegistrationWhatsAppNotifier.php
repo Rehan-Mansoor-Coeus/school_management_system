@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\InstitutionRegistrationRequest;
+use App\Services\Messaging\NotificationMessageFormatter;
 use App\Services\Messaging\WhatsAppService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -11,9 +12,12 @@ class InstitutionRegistrationWhatsAppNotifier
 {
     protected $whatsapp;
 
+    protected $formatter;
+
     public function __construct(?WhatsAppService $whatsapp = null)
     {
         $this->whatsapp = $whatsapp ?: new WhatsAppService();
+        $this->formatter = new NotificationMessageFormatter();
     }
 
     public function frontendBase(): string
@@ -31,7 +35,7 @@ class InstitutionRegistrationWhatsAppNotifier
     public function notifyPlatformOfNewRequest(InstitutionRegistrationRequest $record): void
     {
         if (! $this->whatsapp->isConfigured()) {
-            Log::warning('Institution request WhatsApp skipped: Wasender not configured.');
+            Log::warning('Institution request WhatsApp skipped: messaging not configured.');
 
             return;
         }
@@ -44,19 +48,28 @@ class InstitutionRegistrationWhatsAppNotifier
         }
 
         $approveUrl = $this->frontendBase().'/admin?redirect='.rawurlencode('/institution-requests?tab=awaiting&request_id='.$record->id);
-        $text = implode("\n", [
-            'ASSMS — New institution request',
-            'Institution: '.$record->institution_name,
-            'Contact: '.$record->contact_person,
-            'Phone: '.$record->phone,
-            'Email: '.$record->email,
-            'City: '.($record->city ?: '—').', '.($record->country ?: '—'),
-            '',
-            'Review & approve:',
-            $approveUrl,
-        ]);
+        $message = $this->formatter->format(
+            'NEW INSTITUTION REQUEST',
+            null,
+            [
+                $this->formatter->field('Institution', (string) $record->institution_name, '▫️', 'Établissement'),
+                $this->formatter->field('Contact', (string) $record->contact_person, '▫️', 'Contact'),
+                $this->formatter->field('Phone', (string) $record->phone, '▫️', 'Téléphone'),
+                $this->formatter->field('Email', (string) $record->email, '▫️', 'Email'),
+                $this->formatter->field(
+                    'Location',
+                    trim(($record->city ?: '—').', '.($record->country ?: '—'), ' ,'),
+                    '▫️',
+                    'Lieu'
+                ),
+                $this->formatter->action('Review & approve: '.$approveUrl, 'Examiner et approuver : '.$approveUrl),
+            ],
+            null,
+            '📥',
+            'NOUVELLE DEMANDE D’ÉTABLISSEMENT'
+        );
 
-        $result = $this->whatsapp->sendTextMessage($to, $text, 'institution_request_admin');
+        $result = $this->whatsapp->sendTextMessage($to, $message, 'institution_request_admin');
         if (! ($result['success'] ?? false)) {
             Log::warning('Institution request WhatsApp to platform failed', [
                 'request_id' => $record->id,
@@ -79,7 +92,7 @@ class InstitutionRegistrationWhatsAppNotifier
         $record->save();
 
         if (! $this->whatsapp->isConfigured()) {
-            Log::warning('Institution approval WhatsApp skipped: Wasender not configured.', [
+            Log::warning('Institution approval WhatsApp skipped: messaging not configured.', [
                 'request_id' => $record->id,
             ]);
 
@@ -96,18 +109,26 @@ class InstitutionRegistrationWhatsAppNotifier
         }
 
         $setupUrl = $this->frontendBase().'/setup-institution-admin/'.$plain;
-        $text = implode("\n", [
-            'ASSMS — Institution approved',
-            'Hello '.$record->contact_person.',',
-            'Your institution "'.$record->institution_name.'" has been approved.',
-            '',
-            'Set up your Admin login here (link expires in 7 days):',
-            $setupUrl,
-            '',
-            'After setup, sign in at '.$this->frontendBase().'/admin',
-        ]);
+        $message = $this->formatter->format(
+            'INSTITUTION APPROVED',
+            $this->formatter->greeting($record->contact_person),
+            [
+                $this->formatter->summary(
+                    'Your institution "'.$record->institution_name.'" has been approved.',
+                    'Votre établissement « '.$record->institution_name.' » a été approuvé.'
+                ),
+                $this->formatter->field('Setup link (7 days)', $setupUrl, '▫️', 'Lien de configuration (7 jours)'),
+                $this->formatter->action(
+                    'Sign in after setup: '.$this->frontendBase().'/admin',
+                    'Connectez-vous après configuration : '.$this->frontendBase().'/admin'
+                ),
+            ],
+            $record->institution_name,
+            '✅',
+            'ÉTABLISSEMENT APPROUVÉ'
+        );
 
-        $result = $this->whatsapp->sendTextMessage($to, $text, 'institution_request_approved');
+        $result = $this->whatsapp->sendTextMessage($to, $message, 'institution_request_approved');
         if (! ($result['success'] ?? false)) {
             Log::warning('Institution approval WhatsApp to applicant failed', [
                 'request_id' => $record->id,
