@@ -9,6 +9,7 @@ import FormSelect from '../../components/ui/FormSelect'
 import { useToast } from '../../components/ui/ToastProvider'
 import { useAuth } from '../../context/AuthContext'
 import { filterAssignableRoles } from '../../utils/accessControl'
+import { formatApiError } from '../../utils/apiError'
 
 const labels: Record<PeopleEntity, { singular: string; plural: string; listPath: string; addPath: string; supportsRoles?: boolean; defaultRoles?: number[] }> = {
   customers: { singular: 'Customer', plural: 'Customers', listPath: '/users/customers', addPath: '/users/customers/add' },
@@ -91,6 +92,8 @@ export default function PeopleEntityPage({ fixedEntity }: PeopleEntityPageProps 
       const payload: Record<string, unknown> = { ...form, roles: form.roles }
       if (!form.password) delete payload.password
       if (!form.username) delete payload.username
+      if (!form.email) delete payload.email
+      if (!form.additional_phone_number) delete payload.additional_phone_number
       if (editing) {
         await updatePerson(typedEntity, editing.id, payload)
         pushToast(`${meta.singular} updated.`)
@@ -99,8 +102,8 @@ export default function PeopleEntityPage({ fixedEntity }: PeopleEntityPageProps 
         pushToast(`${meta.singular} created.`)
       }
       goToList()
-    } catch (error: any) {
-      pushToast(error?.response?.data?.message || 'Unable to save record', 'error')
+    } catch (error: unknown) {
+      pushToast(formatApiError(error, 'Unable to save record'), 'error')
     }
   }
 
@@ -110,8 +113,8 @@ export default function PeopleEntityPage({ fixedEntity }: PeopleEntityPageProps 
       await deletePerson(typedEntity, record.id)
       pushToast(`${meta.singular} deleted.`)
       load()
-    } catch (error: any) {
-      pushToast(error?.response?.data?.message || 'Unable to delete record', 'error')
+    } catch (error: unknown) {
+      pushToast(formatApiError(error, 'Unable to delete record'), 'error')
     }
   }
 
@@ -123,8 +126,8 @@ export default function PeopleEntityPage({ fixedEntity }: PeopleEntityPageProps 
       await bulkDeletePeople(typedEntity, selectedIds)
       pushToast(`${selectedIds.length} ${meta.plural.toLowerCase()} deleted.`)
       load()
-    } catch (error: any) {
-      pushToast(error?.response?.data?.message || 'Unable to delete records', 'error')
+    } catch (error: unknown) {
+      pushToast(formatApiError(error, 'Unable to delete records'), 'error')
     } finally {
       setBulkDeleting(false)
     }

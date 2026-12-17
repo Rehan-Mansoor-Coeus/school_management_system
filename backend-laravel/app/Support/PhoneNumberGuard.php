@@ -48,7 +48,7 @@ class PhoneNumberGuard
             $query->where('id', '!=', $ignoreUserId);
         }
 
-        return $query->orderBy('id')->first();
+        return $query->with('institution:id,name')->orderBy('id')->first();
     }
 
     /**
@@ -67,9 +67,17 @@ class PhoneNumberGuard
 
             $conflict = self::findConflictingUser($value, $ignoreUserId);
             if ($conflict) {
+                $who = trim((string) $conflict->name);
+                if ($conflict->email) {
+                    $who .= ' ('.$conflict->email.')';
+                } elseif ($conflict->username) {
+                    $who .= ' ('.$conflict->username.')';
+                }
+                $school = optional($conflict->institution)->name;
+                $suffix = $school ? ' at '.$school : '';
                 $errors[$field] = [
-                    'This phone number is already used by '.$conflict->name
-                    .' ('.$conflict->email.')'.'. Each login account needs a unique phone number.',
+                    'This phone number is already used by '.$who.$suffix
+                    .'. Each login account needs a unique WhatsApp number — use another number, or edit the existing account.',
                 ];
             }
         }

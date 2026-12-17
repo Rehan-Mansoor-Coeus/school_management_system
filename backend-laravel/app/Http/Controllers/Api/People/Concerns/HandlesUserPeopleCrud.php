@@ -78,14 +78,20 @@ trait HandlesUserPeopleCrud
 
         $validator = Validator::make($request->all(), $this->rules());
         if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors(), 'message' => 'Validation failed.'], 422);
+            return response()->json([
+                'errors' => $validator->errors(),
+                'message' => $this->firstValidationMessage($validator->errors()->toArray(), 'Validation failed.'),
+            ], 422);
         }
 
         $phoneErrors = \App\Support\PhoneNumberGuard::validationErrors($request->only([
             'phone_number', 'additional_phone_number',
         ]));
         if ($phoneErrors !== []) {
-            return response()->json(['errors' => $phoneErrors, 'message' => 'Validation failed.'], 422);
+            return response()->json([
+                'errors' => $phoneErrors,
+                'message' => $this->firstValidationMessage($phoneErrors, 'Validation failed.'),
+            ], 422);
         }
 
         $data = $validator->validated();
@@ -153,14 +159,20 @@ trait HandlesUserPeopleCrud
 
         $validator = Validator::make($request->all(), $this->rules(true));
         if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors(), 'message' => 'Validation failed.'], 422);
+            return response()->json([
+                'errors' => $validator->errors(),
+                'message' => $this->firstValidationMessage($validator->errors()->toArray(), 'Validation failed.'),
+            ], 422);
         }
 
         $phoneErrors = \App\Support\PhoneNumberGuard::validationErrors($request->only([
             'phone_number', 'additional_phone_number',
         ]), $user->id);
         if ($phoneErrors !== []) {
-            return response()->json(['errors' => $phoneErrors, 'message' => 'Validation failed.'], 422);
+            return response()->json([
+                'errors' => $phoneErrors,
+                'message' => $this->firstValidationMessage($phoneErrors, 'Validation failed.'),
+            ], 422);
         }
 
         $data = $validator->validated();
@@ -363,5 +375,22 @@ trait HandlesUserPeopleCrud
     protected function present(User $user): User
     {
         return $user->fresh(['roles:id,name'])->append('role_ids');
+    }
+
+    /**
+     * @param  array<string, mixed>  $errors
+     */
+    protected function firstValidationMessage(array $errors, string $fallback): string
+    {
+        foreach ($errors as $messages) {
+            if (is_array($messages) && isset($messages[0]) && is_string($messages[0]) && trim($messages[0]) !== '') {
+                return $messages[0];
+            }
+            if (is_string($messages) && trim($messages) !== '') {
+                return $messages;
+            }
+        }
+
+        return $fallback;
     }
 }
