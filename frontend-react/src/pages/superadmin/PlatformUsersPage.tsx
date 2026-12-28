@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Navigate } from 'react-router-dom'
-import { Loader2, Plus, Search, Shield, UserCog } from 'lucide-react'
+import { Navigate, useSearchParams } from 'react-router-dom'
+import { Loader2, Plus, Search, Shield, Trash2, User as UserIcon, UserCog } from 'lucide-react'
 import {
   createPlatformUser,
+  deletePlatformUser,
   fetchPlatformUsers,
   fetchSchools,
   type PlatformUser,
@@ -10,17 +11,25 @@ import {
 } from '../../api/superadmin'
 import { formatApiError } from '../../utils/apiError'
 import { useAuth } from '../../context/AuthContext'
+import ConfirmDeleteDialog from '../../components/ui/ConfirmDeleteDialog'
+import { useDeletionText } from '../../i18n/platformDeletion'
 import { ColoredTabsBar, type TabColor } from '../../components/ui/ColoredModuleTabsNav'
 
 function fieldClass() {
   return 'w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#1e3a5f] focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20'
 }
 
-type Tab = 'all' | 'super_admin' | 'institution_admin'
+type Tab = 'all' | 'super_admin' | 'institution_admin' | 'everyone'
 
 export default function PlatformUsersPage() {
+  const dt = useDeletionText()
   const { isPlatformContext, isPlatformSuperAdmin } = useAuth()
-  const [tab, setTab] = useState<Tab>('all')
+  const [searchParams] = useSearchParams()
+  const [institutionFilter, setInstitutionFilter] = useState(searchParams.get('institution_id') || '')
+  const [tab, setTab] = useState<Tab>(searchParams.get('institution_id') ? 'everyone' : 'all')
+  const [serverSearch, setServerSearch] = useState('')
+  const [toDelete, setToDelete] = useState<PlatformUser | null>(null)
+  const [notice, setNotice] = useState('')
   const [users, setUsers] = useState<PlatformUser[]>([])
   const [schools, setSchools] = useState<SchoolSummary[]>([])
   const [loading, setLoading] = useState(true)
@@ -41,12 +50,23 @@ export default function PlatformUsersPage() {
     role: 'institution-admin',
   })
 
+  const everyoneSearch = tab === 'everyone' ? serverSearch : ''
+  const everyoneInstitution = tab === 'everyone' ? institutionFilter : ''
+
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
       const [usersRes, schoolsRes] = await Promise.all([
-        fetchPlatformUsers({ type: tab === 'all' ? 'all' : tab }),
+        fetchPlatformUsers(
+          tab === 'everyone'
+            ? {
+                type: 'everyone',
+                search: everyoneSearch || undefined,
+                institution_id: everyoneInstitution ? Number(everyoneInstitution) : undefined,
+              }
+            : { type: tab }
+        ),
         fetchSchools(),
       ])
       setUsers(usersRes.data.data || [])
@@ -56,7 +76,12 @@ export default function PlatformUsersPage() {
     } finally {
       setLoading(false)
     }
-  }, [tab])
+  }, [tab, everyoneSearch, everyoneInstitution])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setServerSearch(search.trim()), 350)
+    return () => window.clearTimeout(timer)
+  }, [search])
 
   useEffect(() => {
     load()
@@ -115,6 +140,7 @@ export default function PlatformUsersPage() {
     { id: 'all', label: 'All admins', color: 'navy' },
     { id: 'super_admin', label: 'Super Admins', color: 'amber' },
     { id: 'institution_admin', label: 'Institution Admins', color: 'purple' },
+    { id: 'everyone', label: dt('allUsers'), color: 'teal' },
   ]
 
 
@@ -147,6 +173,7 @@ export default function PlatformUsersPage() {
         </div>
       </div>
 
+      {notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div>}
       {error && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
 
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -156,16 +183,36 @@ export default function PlatformUsersPage() {
             activeId={tab}
             onChange={(id) => setTab(id as Tab)}
           />
+          <div className="flex flex-wrap items-center gap-2">
+          {tab === 'everyone' && (
+            <select
+              aria-label="Institution"
+              value={institutionFilter}
+              onChange={(e) => setInstitutionFilter(e.target.value)}
+              className="w-56 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#1e3a5f] focus:outline-none"
+            >
+              <option value="">All institutions</option>
+              {schools.map((school) => (
+                <option key={school.id} value={school.id}>
+                  {school.name} ({school.code})
+                </option>
+              ))}
+            </select>
+          )}
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search users"
+              placeholder={tab === 'everyone' ? dt('searchUsers') : 'Search users'}
               className="w-64 rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#1e3a5f] focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20"
             />
           </div>
+          </div>
         </div>
+        {tab === 'everyone' && users.length >= 200 && (
+          <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">{dt('limited')}</p>
+        )}
 
         {loading ? (
           <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
@@ -183,6 +230,7 @@ export default function PlatformUsersPage() {
                   <th className="px-4 py-3">Institution</th>
                   <th className="px-4 py-3">Roles</th>
                   <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">{dt('actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -197,6 +245,10 @@ export default function PlatformUsersPage() {
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
                           <Shield className="h-3 w-3" /> Super Admin
                         </span>
+                      ) : user.account_type === 'user' ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                          <UserIcon className="h-3 w-3" /> {dt('user')}
+                        </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-800">
                           <UserCog className="h-3 w-3" /> Institution Admin
@@ -208,6 +260,20 @@ export default function PlatformUsersPage() {
                     </td>
                     <td className="px-4 py-3 text-slate-600">{user.roles.join(', ')}</td>
                     <td className="px-4 py-3 capitalize text-slate-700">{user.status || '—'}</td>
+                    <td className="px-4 py-3 text-right">
+                      {user.can_delete !== false && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNotice('')
+                            setToDelete(user)
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> {dt('delete')}
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -215,6 +281,20 @@ export default function PlatformUsersPage() {
           </div>
         )}
       </div>
+
+      {toDelete && (
+        <ConfirmDeleteDialog
+          title={dt('userTitle')}
+          body={dt('userBody', { name: toDelete.name })}
+          onClose={() => setToDelete(null)}
+          onConfirm={async () => {
+            await deletePlatformUser(toDelete.id)
+            setToDelete(null)
+            setNotice(dt('userDeleted'))
+            await load()
+          }}
+        />
+      )}
 
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">

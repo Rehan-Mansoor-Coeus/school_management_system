@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Copy, Loader2, Plus, Save } from 'lucide-react'
+import { Copy, Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import {
   createLicensePlan,
   duplicateLicensePlan,
@@ -13,6 +13,9 @@ import {
   type ModuleCommercial,
   type PricingPreview,
 } from '../../../api/licensing'
+import { deleteLicensePlan } from '../../../api/superadmin'
+import ConfirmDeleteDialog from '../../../components/ui/ConfirmDeleteDialog'
+import { useDeletionText } from '../../../i18n/platformDeletion'
 import { formatApiError } from '../../../utils/apiError'
 
 const LICENSE_TYPES = [
@@ -68,11 +71,13 @@ const emptyForm = {
 }
 
 export default function LicensePlansPage() {
+  const dt = useDeletionText()
   const [plans, setPlans] = useState<LicensePlan[]>([])
   const [modules, setModules] = useState<ModuleCommercial[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [toDelete, setToDelete] = useState<LicensePlan | null>(null)
   const [editing, setEditing] = useState<LicensePlan | null>(null)
   const [creating, setCreating] = useState(false)
   const [form, setForm] = useState(emptyForm)
@@ -358,6 +363,9 @@ export default function LicensePlansPage() {
                       <button type="button" onClick={() => onArchive(plan)} className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
                         {plan.status === 'archived' ? 'Activate' : 'Archive'}
                       </button>
+                      <button type="button" onClick={() => setToDelete(plan)} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50">
+                        <Trash2 className="h-3 w-3" /> {dt('delete')}
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -497,6 +505,21 @@ export default function LicensePlansPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {toDelete && (
+        <ConfirmDeleteDialog
+          title={dt('planTitle')}
+          body={dt('planBody', { name: toDelete.name })}
+          onClose={() => setToDelete(null)}
+          onConfirm={async () => {
+            await deleteLicensePlan(toDelete.id)
+            if (editing?.id === toDelete.id) setEditing(null)
+            setToDelete(null)
+            setMessage(dt('planDeleted'))
+            await load()
+          }}
+        />
       )}
     </div>
   )

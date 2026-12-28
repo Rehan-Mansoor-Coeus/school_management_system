@@ -44,6 +44,8 @@ class PlatformUserController extends Controller
             })->whereDoesntHave('roles', function ($q) {
                 $q->whereIn('name', PlatformAccess::PLATFORM_SUPER_ADMIN_ROLES);
             });
+        } elseif ($type === 'everyone') {
+            $query->limit(200);
         } else {
             $query->whereHas('roles', function ($q) {
                 $q->whereIn('name', array_merge(
@@ -53,7 +55,14 @@ class PlatformUserController extends Controller
             });
         }
 
-        if ($request->filled('search')) {
+        if ($type === 'everyone' && $request->filled('search')) {
+            $search = '%'.mb_strtolower((string) $request->search).'%';
+            $query->where(function ($q) use ($search) {
+                $q->whereRaw('LOWER(name) LIKE ?', [$search])
+                    ->orWhereRaw('LOWER(email) LIKE ?', [$search])
+                    ->orWhereRaw('LOWER(username) LIKE ?', [$search]);
+            });
+        } elseif ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', '%' . $search . '%')
@@ -66,8 +75,13 @@ class PlatformUserController extends Controller
             $query->where('institution_id', (int) $request->institution_id);
         }
 
-        $users = $query->orderBy('name')->get()->map(function (User $user) {
-            return $this->present($user);
+        $actor = $request->user();
+        $deletions = app(\App\Services\PlatformDeletionService::class);
+        $users = $query->orderBy('name')->get()->map(function (User $user) use ($actor, $deletions) {
+            $row = $this->present($user);
+            $row['can_delete'] = $deletions->userBlockReason($user, $actor) === null;
+
+            return $row;
         });
 
         return response()->json(['data' => $users]);
@@ -145,7 +159,9 @@ class PlatformUserController extends Controller
             'email' => $user->email,
             'username' => $user->username,
             'status' => $user->status,
-            'account_type' => $isPlatform ? 'super_admin' : 'institution_admin',
+            'account_type' => $isPlatform
+                ? 'super_admin'
+                : ($roles->intersect(['admin', 'institution-admin', 'super-admin'])->isNotEmpty() ? 'institution_admin' : 'user'),
             'roles' => $roles,
             'institution_id' => $user->institution_id,
             'institution' => $user->institution ? [

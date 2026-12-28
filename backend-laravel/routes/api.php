@@ -71,6 +71,10 @@ Route::middleware(['auth:api', 'platform_super_admin'])->prefix('super-admin')->
     Route::post('schools/{institution}/students', 'Api\SuperAdmin\SchoolController@storeStudent');
     Route::get('users', 'Api\SuperAdmin\PlatformUserController@index');
     Route::post('users', 'Api\SuperAdmin\PlatformUserController@store');
+    Route::delete('schools/{id}', 'Api\SuperAdmin\PlatformDeletionController@destroyInstitution');
+    Route::delete('users/{id}', 'Api\SuperAdmin\PlatformDeletionController@destroyUser');
+    Route::delete('institution-requests/{id}', 'Api\SuperAdmin\PlatformDeletionController@destroyRegistrationRequest');
+    Route::delete('license-plans/{id}', 'Api\SuperAdmin\PlatformDeletionController@destroyLicensePlan');
     Route::get('context', 'Api\SuperAdmin\AdminContextController@current');
     Route::post('switch-institution/{institution}', 'Api\SuperAdmin\AdminContextController@switchInstitution');
     Route::post('return-to-platform', 'Api\SuperAdmin\AdminContextController@leaveInstitution');

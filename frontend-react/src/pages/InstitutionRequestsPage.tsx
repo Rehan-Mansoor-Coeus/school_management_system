@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Building2, CheckCircle2, Clock, CreditCard, MoreHorizontal } from 'lucide-react'
+import { Building2, CheckCircle2, Clock, CreditCard, MoreHorizontal, Trash2 } from 'lucide-react'
 import {
   approveInstitutionRequest,
   fetchInstitutionRequestsHub,
@@ -9,7 +9,10 @@ import {
   type InstitutionRequestHubTab,
 } from '../api/landing'
 import { fetchLicensePlans, type LicensePlan } from '../api/licensing'
-import { recordSchoolLicensePayment, updateSchoolLicense } from '../api/superadmin'
+import { deleteInstitutionRequest, deleteSchool, recordSchoolLicensePayment, updateSchoolLicense } from '../api/superadmin'
+import ConfirmDeleteDialog from '../components/ui/ConfirmDeleteDialog'
+import { useDeletionText } from '../i18n/platformDeletion'
+import { useAuth } from '../context/AuthContext'
 import Modal from '../components/ui/Modal'
 import { FormField, formInputClass } from '../components/ui/FormField'
 import { useToast } from '../components/ui/ToastProvider'
@@ -44,7 +47,10 @@ function planActivatesImmediately(plan?: LicensePlan | null) {
 }
 
 export default function InstitutionRequestsPage() {
+  const dt = useDeletionText()
   const { pushToast } = useToast()
+  const { isPlatformSuperAdmin } = useAuth()
+  const [deleteRow, setDeleteRow] = useState<InstitutionRequestHubRow | null>(null)
   const [searchParams, setSearchParams] = useSearchParams()
   const initialTab = (searchParams.get('tab') as InstitutionRequestHubTab) || 'awaiting'
   const highlightId = searchParams.get('request_id')
@@ -314,6 +320,7 @@ export default function InstitutionRequestsPage() {
                     )}
                   </td>
                   <td className="px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
                     {tab === 'awaiting' && row.kind === 'request' ? (
                       <div className="flex flex-wrap gap-2">
                         <button
@@ -378,6 +385,20 @@ export default function InstitutionRequestsPage() {
                         View
                       </Link>
                     ) : null}
+
+                    {isPlatformSuperAdmin ? (
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-1 text-sm font-medium text-rose-600 hover:bg-rose-50"
+                        onClick={() => {
+                          setMenuOpenId(null)
+                          setDeleteRow(row)
+                        }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> {dt('delete')}
+                      </button>
+                    ) : null}
+                    </div>
                   </td>
                 </tr>
               ))
@@ -392,6 +413,33 @@ export default function InstitutionRequestsPage() {
           </tbody>
         </table>
       </div>
+
+      {deleteRow && (deleteRow.kind === 'institution' && deleteRow.institution_id ? (
+        <ConfirmDeleteDialog
+          title={dt('institutionTitle')}
+          body={dt('institutionBody', { name: deleteRow.name })}
+          confirmValue={deleteRow.code || deleteRow.name}
+          onClose={() => setDeleteRow(null)}
+          onConfirm={async (confirmation) => {
+            await deleteSchool(deleteRow.institution_id as number, confirmation)
+            setDeleteRow(null)
+            pushToast(dt('institutionDeleted'), 'success')
+            load()
+          }}
+        />
+      ) : (
+        <ConfirmDeleteDialog
+          title={dt('requestTitle')}
+          body={dt('requestBody', { name: deleteRow.name })}
+          onClose={() => setDeleteRow(null)}
+          onConfirm={async () => {
+            await deleteInstitutionRequest(deleteRow.request_id || deleteRow.id)
+            setDeleteRow(null)
+            pushToast(dt('requestDeleted'), 'success')
+            load()
+          }}
+        />
+      ))}
 
       <Modal
         title="Approve institution request"

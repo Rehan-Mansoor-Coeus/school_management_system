@@ -9,6 +9,7 @@ import {
   Loader2,
   Plus,
   ShieldCheck,
+  Trash2,
   UserPlus,
   Users,
 } from 'lucide-react'
@@ -16,11 +17,16 @@ import DashboardStatCard from '../../components/ui/DashboardStatCard'
 import {
   createSchoolAdmin,
   createSchoolStudent,
+  deletePlatformUser,
+  deleteSchool,
   fetchSchool,
+  type SchoolAdmin,
   switchIntoInstitution,
   type LicenseInfo,
   type SchoolDetail as SchoolDetailType,
 } from '../../api/superadmin'
+import ConfirmDeleteDialog from '../../components/ui/ConfirmDeleteDialog'
+import { useDeletionText } from '../../i18n/platformDeletion'
 import { formatApiError } from '../../utils/apiError'
 import { useAuth } from '../../context/AuthContext'
 import { bumpAuthEpoch, profileFromAuthResponse } from '../../utils/authSession'
@@ -56,6 +62,7 @@ function expiryOf(lic: LicenseInfo): string | null {
 }
 
 export default function SchoolDetail() {
+  const dt = useDeletionText()
   const { id } = useParams()
   const navigate = useNavigate()
   const schoolId = Number(id)
@@ -75,6 +82,9 @@ export default function SchoolDetail() {
   const [studentMsg, setStudentMsg] = useState('')
   const [studentError, setStudentError] = useState('')
   const [switching, setSwitching] = useState(false)
+  const [confirmSchoolDelete, setConfirmSchoolDelete] = useState(false)
+  const [adminToDelete, setAdminToDelete] = useState<SchoolAdmin | null>(null)
+  const [notice, setNotice] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -250,9 +260,25 @@ export default function SchoolDetail() {
             >
               <Users className="h-4 w-4" /> Open school users
             </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/super-admin/users?institution_id=${institution.id}`)}
+              className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/20"
+            >
+              <Users className="h-4 w-4" /> {dt('manageUsers')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmSchoolDelete(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700"
+            >
+              <Trash2 className="h-4 w-4" /> {dt('institutionTitle')}
+            </button>
           </div>
         </div>
       </div>
+
+      {notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {statCards.map((card) => (
@@ -386,12 +412,24 @@ export default function SchoolDetail() {
                   <div className="font-medium text-slate-900">{admin.name}</div>
                   <div className="text-xs text-slate-500">{admin.email}</div>
                 </div>
-                <div className="flex flex-wrap justify-end gap-1">
+                <div className="flex flex-wrap items-center justify-end gap-1">
                   {admin.roles.map((role) => (
                     <span key={role} className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
                       {role}
                     </span>
                   ))}
+                  {admin.can_delete !== false && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotice('')
+                        setAdminToDelete(admin)
+                      }}
+                      className="ml-1 inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2 py-0.5 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3 w-3" /> {dt('delete')}
+                    </button>
+                  )}
                 </div>
               </li>
             ))}
@@ -457,6 +495,33 @@ export default function SchoolDetail() {
           </button>
         </div>
       </div>
+
+      {confirmSchoolDelete && (
+        <ConfirmDeleteDialog
+          title={dt('institutionTitle')}
+          body={dt('institutionBody', { name: institution.name })}
+          confirmValue={institution.code || institution.name}
+          onClose={() => setConfirmSchoolDelete(false)}
+          onConfirm={async (confirmation) => {
+            await deleteSchool(institution.id, confirmation)
+            navigate('/super-admin/institutions', { replace: true })
+          }}
+        />
+      )}
+
+      {adminToDelete && (
+        <ConfirmDeleteDialog
+          title={dt('userTitle')}
+          body={dt('userBody', { name: adminToDelete.name })}
+          onClose={() => setAdminToDelete(null)}
+          onConfirm={async () => {
+            await deletePlatformUser(adminToDelete.id)
+            setAdminToDelete(null)
+            setNotice(dt('userDeleted'))
+            await load()
+          }}
+        />
+      )}
     </div>
   )
 }

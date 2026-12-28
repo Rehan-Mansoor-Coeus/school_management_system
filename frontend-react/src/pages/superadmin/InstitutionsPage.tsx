@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { KeyRound, Loader2, Plus, Search, Settings2, UserPlus } from 'lucide-react'
+import { KeyRound, Loader2, Plus, Search, Settings2, Trash2, UserPlus } from 'lucide-react'
 import {
   createSchool,
   createSchoolAdmin,
+  deleteSchool,
   fetchSchools,
   switchIntoInstitution,
   updateSchoolLicense,
   type SchoolSummary,
 } from '../../api/superadmin'
 import { fetchLicensePlans, type LicensePlan } from '../../api/licensing'
+import ConfirmDeleteDialog from '../../components/ui/ConfirmDeleteDialog'
+import { useDeletionText } from '../../i18n/platformDeletion'
 import { formatApiError } from '../../utils/apiError'
 import { useAuth } from '../../context/AuthContext'
 import { bumpAuthEpoch, profileFromAuthResponse } from '../../utils/authSession'
@@ -67,6 +70,7 @@ function StatusPill({ status, isActive }: { status: string; isActive: boolean })
 }
 
 export default function InstitutionsPage() {
+  const dt = useDeletionText()
   const navigate = useNavigate()
   const { setAuth, isPlatformContext, isPlatformSuperAdmin } = useAuth()
   const [schools, setSchools] = useState<SchoolSummary[]>([])
@@ -74,6 +78,8 @@ export default function InstitutionsPage() {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [switchingId, setSwitchingId] = useState<number | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<SchoolSummary | null>(null)
+  const [notice, setNotice] = useState('')
 
   const [showCreate, setShowCreate] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -274,6 +280,7 @@ export default function InstitutionsPage() {
         </div>
       </div>
 
+      {notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div>}
       {error && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
 
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -353,6 +360,16 @@ export default function InstitutionsPage() {
                           {switchingId === school.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
                           Switch
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNotice('')
+                            setDeleteTarget(school)
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> {dt('delete')}
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -362,6 +379,21 @@ export default function InstitutionsPage() {
           </div>
         )}
       </div>
+
+      {deleteTarget && (
+        <ConfirmDeleteDialog
+          title={dt('institutionTitle')}
+          body={dt('institutionBody', { name: deleteTarget.name })}
+          confirmValue={deleteTarget.code || deleteTarget.name}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={async (confirmation) => {
+            await deleteSchool(deleteTarget.id, confirmation)
+            setDeleteTarget(null)
+            setNotice(dt('institutionDeleted'))
+            await load()
+          }}
+        />
+      )}
 
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">

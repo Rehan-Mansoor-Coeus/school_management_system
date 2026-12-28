@@ -371,6 +371,8 @@ class SchoolController extends Controller
             'username' => $user->username,
             'status' => $user->status,
             'roles' => $user->roles->pluck('name')->values(),
+            'can_delete' => ! \App\Support\ProtectedSystemAccounts::isProtected($user)
+                && (int) $user->id !== (int) optional(auth('api')->user())->id,
             'created_at' => $user->created_at,
         ];
     }

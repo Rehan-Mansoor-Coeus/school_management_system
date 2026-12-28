@@ -49,6 +49,7 @@ export type SchoolAdmin = {
   username: string | null
   status: string | null
   roles: string[]
+  can_delete?: boolean
   created_at: string | null
 }
 
@@ -79,7 +80,8 @@ export type PlatformUser = {
   email: string
   username: string | null
   status: string | null
-  account_type: 'super_admin' | 'institution_admin'
+  account_type: 'super_admin' | 'institution_admin' | 'user'
+  can_delete?: boolean
   roles: string[]
   institution_id: number | null
   institution: { id: number; name: string; code: string } | null
@@ -142,4 +144,20 @@ export function switchIntoInstitution(id: number) {
 
 export function returnToPlatform() {
   return api.post('/super-admin/return-to-platform')
+}
+
+export function deleteSchool(id: number, confirmation: string) {
+  return api.delete(`/super-admin/schools/${id}`, { data: { confirmation } })
+}
+
+export function deletePlatformUser(id: number) {
+  return api.delete(`/super-admin/users/${id}`)
+}
+
+export function deleteInstitutionRequest(id: number) {
+  return api.delete(`/super-admin/institution-requests/${id}`)
+}
+
+export function deleteLicensePlan(id: number) {
+  return api.delete(`/super-admin/license-plans/${id}`)
 }
