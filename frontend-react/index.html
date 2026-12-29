@@ -29,59 +29,22 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-  <div id="xmas-santa" role="complementary" aria-label="Christmas countdown">
-    <div class="xmas-walk">
-        <button type="button" class="xmas-x" aria-label="Close">&times;</button>
-        <button type="button" class="xmas-fig" aria-label="Play Christmas music">
-            <svg viewBox="0 0 86 108" width="64" height="80">
-                <ellipse cx="40" cy="102" rx="22" ry="3.2" fill="rgba(40,20,10,.18)"/>
-                <g class="xmas-leg xmas-leg-back">
-                    <path d="M46 72c2 8 1 16-2 22" stroke="#c8102e" stroke-width="8" stroke-linecap="round" fill="none"/>
-                    <path d="M40 94h16c1.4 0 2.4 1.6 1.8 2.9l-2.2 4.6c-.5 1-1.5 1.6-2.6 1.6H38c-1.6 0-2.6-1.7-1.8-3.1z" fill="#141414"/>
-                </g>
-                <g class="xmas-leg xmas-leg-front">
-                    <path d="M34 72c-4 7-8 14-6 22" stroke="#c8102e" stroke-width="8" stroke-linecap="round" fill="none"/>
-                    <path d="M18 94h16c1.4 0 2.4 1.6 1.8 2.9l-2.2 4.6c-.5 1-1.5 1.6-2.6 1.6H16c-1.6 0-2.6-1.7-1.8-3.1z" fill="#111"/>
-                </g>
-                <path d="M22 48c-2 10-1 22 8 28 8 5 22 4 28-4 4-6 6-16 4-26-8 6-28 6-40 2z" fill="#c8102e"/>
-                <path d="M24 70c6 6 22 7 32 1 1 4-1 8-8 10-8 2-20 0-26-6 0-2 1-4 2-5z" fill="#fff"/>
-                <path d="M30 56h22c1 0 2 1.2 1.6 2.2l-1.2 2.6H31l-1.4-2.6c-.4-1 .4-2.2 1.4-2.2z" fill="#141414"/>
-                <rect x="38" y="55.2" width="6.5" height="6.2" rx="1" fill="#f0c14d"/>
-                <path d="M18 50c2 8 8 12 16 12" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
-                <circle cx="34" cy="40" r="13" fill="#f6c7a4"/>
-                <path d="M24 44c2 12 18 14 26 4-2 8-12 12-22 8-4-2-6-7-4-12z" fill="#fff"/>
-                <path d="M30 42c4 3 10 3 14 0-2 2-5 3-7 3s-5-1-7-3z" fill="#fff"/>
-                <circle cx="30" cy="38" r="1.5" fill="#1a1a1a"/>
-                <circle cx="37.5" cy="37.2" r="1.5" fill="#1a1a1a"/>
-                <path d="M31 43.5c1.4 1.5 4.2 1.5 5.6 0" stroke="#c47a6a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-                <circle cx="26.5" cy="42" r="1.8" fill="#e8a090" opacity=".8"/>
-                <path d="M20 30c6-20 28-18 34-2-8-8-26-8-34 2z" fill="#c8102e"/>
-                <path d="M18 28c8 3 22 3 32-1 1 2.4.2 4.2-2 4.6-10 1.6-22 1-30-.6-1.2-1.2-1.4-2.4 0-3z" fill="#fff"/>
-                <circle cx="52" cy="16" r="5.2" fill="#fff"/>
-                <circle cx="52" cy="16" r="5.2" fill="none" stroke="#f4f4f4" stroke-width=".4"/>
-            </svg>
-        </button>
-    </div>
-</div>
+  <div id="xmas-fall" aria-hidden="true"></div>
 <style>
-#xmas-santa{position:fixed;top:8px;left:0;z-index:2147483647;background:transparent;border:0;box-shadow:none;pointer-events:none;animation:xmas-walk 8.5s cubic-bezier(.42,0,.2,1) forwards}
-.xmas-walk{position:relative;display:flex;align-items:center;gap:8px;pointer-events:auto;background:transparent}
-.xmas-x{position:absolute;top:-2px;right:-14px;border:0;background:transparent;color:#a33b32;font-size:16px;line-height:1;cursor:pointer;padding:0 2px;text-shadow:0 1px 2px rgba(255,255,255,.9)}
-.xmas-fig{width:64px;height:80px;background:transparent;border:0;padding:0;cursor:pointer}
-.xmas-fig svg{display:block;background:transparent;overflow:visible}
-.xmas-leg{transform-box:fill-box;transform-origin:50% 0}
-.xmas-leg-front{animation:xmas-step .42s ease-in-out infinite}
-.xmas-leg-back{animation:xmas-step .42s ease-in-out infinite reverse}
-@keyframes xmas-walk{from{transform:translateX(100vw)}to{transform:translateX(16px)}}
-@keyframes xmas-step{0%,100%{transform:rotate(16deg)}50%{transform:rotate(-18deg)}}
-@media (max-width:640px){
-#xmas-santa{top:6px}
-.xmas-fig,.xmas-fig svg{width:52px;height:66px}
+#xmas-fall{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:40}
+.xmas-drop{position:absolute;top:-56px;will-change:transform;animation-name:xmas-fall;animation-timing-function:linear;animation-iteration-count:infinite}
+.xmas-drop svg{display:block;filter:drop-shadow(0 2px 2px rgba(20,20,20,.18))}
+@keyframes xmas-fall{
+  0%{transform:translate3d(0,-8vh,0) rotate(0deg)}
+  100%{transform:translate3d(var(--drift,18px),112vh,0) rotate(var(--spin,220deg))}
+}
+@media (prefers-reduced-motion:reduce){
+  #xmas-fall{display:none}
 }
 </style>
 <script>
 (function () {
-    var el = document.getElementById('xmas-santa');
+    var el = document.getElementById('xmas-fall');
     if (!el) return;
     if (document.body) document.body.appendChild(el);
     var now = new Date();
@@ -96,68 +59,32 @@
         return;
     }
     if (now >= end) { el.remove(); return; }
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.remove();
+        return;
+    }
     setInterval(function () {
         if (new Date() >= end) el.remove();
     }, 60000);
-    var audio = null;
-    var timers = [];
-    function stopCarol() {
-        timers.forEach(function (id) { clearTimeout(id); });
-        timers = [];
-        if (audio) {
-            try { audio.close(); } catch (e) {}
-            audio = null;
-        }
+
+    var flower = '<svg viewBox="0 0 36 36" width="28" height="28"><g fill="#c8102e"><ellipse cx="18" cy="8" rx="5" ry="8"/><ellipse cx="18" cy="28" rx="5" ry="8"/><ellipse cx="8" cy="18" rx="8" ry="5"/><ellipse cx="28" cy="18" rx="8" ry="5"/><ellipse cx="11" cy="11" rx="4.2" ry="7" transform="rotate(-45 11 11)"/><ellipse cx="25" cy="11" rx="4.2" ry="7" transform="rotate(45 25 11)"/><ellipse cx="11" cy="25" rx="4.2" ry="7" transform="rotate(45 11 25)"/><ellipse cx="25" cy="25" rx="4.2" ry="7" transform="rotate(-45 25 25)"/></g><circle cx="18" cy="18" r="4.2" fill="#f0c14d"/><circle cx="18" cy="18" r="2" fill="#fff6d6"/></svg>';
+    var gift = '<svg viewBox="0 0 36 36" width="28" height="28"><rect x="5" y="14" width="26" height="17" rx="2" fill="#c8102e"/><rect x="5" y="10" width="26" height="6" rx="1.5" fill="#a50d26"/><rect x="16" y="10" width="4" height="21" fill="#f0c14d"/><rect x="5" y="16" width="26" height="3.2" fill="#f0c14d"/><path d="M18 10c-5-7-11-4-8 0 2 2 6 1 8 0z" fill="#f0c14d"/><path d="M18 10c5-7 11-4 8 0-2 2-6 1-8 0z" fill="#f0c14d"/></svg>';
+    var count = window.innerWidth < 640 ? 12 : 20;
+    var i;
+    for (i = 0; i < count; i++) {
+        var drop = document.createElement('span');
+        drop.className = 'xmas-drop';
+        drop.innerHTML = i % 2 ? gift : flower;
+        drop.style.left = (Math.random() * 100) + '%';
+        drop.style.animationDuration = (8 + Math.random() * 8) + 's';
+        drop.style.animationDelay = (-Math.random() * 12) + 's';
+        drop.style.setProperty('--drift', ((Math.random() * 80) - 40) + 'px');
+        drop.style.setProperty('--spin', ((Math.random() * 280) - 140) + 'deg');
+        var size = Math.round(22 + Math.random() * 16);
+        drop.querySelector('svg').setAttribute('width', size);
+        drop.querySelector('svg').setAttribute('height', size);
+        el.appendChild(drop);
     }
-    function bell(ctx, master, freq, t, dur) {
-        [1, 2.76].forEach(function (partial, idx) {
-            var osc = ctx.createOscillator();
-            var gain = ctx.createGain();
-            osc.type = idx ? 'sine' : 'triangle';
-            osc.frequency.value = freq * partial;
-            gain.gain.setValueAtTime(0.0001, t);
-            gain.gain.exponentialRampToValueAtTime(idx ? 0.12 : 0.5, t + 0.012);
-            gain.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur * 1.4, 0.18));
-            osc.connect(gain);
-            gain.connect(master);
-            osc.start(t);
-            osc.stop(t + dur + 0.08);
-        });
-    }
-    function playCarol() {
-        stopCarol();
-        var Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        var ctx = new Ctx();
-        audio = ctx;
-        var master = ctx.createGain();
-        master.gain.value = 0.22;
-        master.connect(ctx.destination);
-        var song = [
-            659, .17, 659, .17, 659, .34,
-            659, .17, 659, .17, 659, .34,
-            659, .17, 784, .17, 523, .17, 587, .17, 659, .52,
-            698, .17, 698, .17, 698, .17, 698, .17,
-            698, .17, 659, .17, 659, .17, 659, .12, 659, .12,
-            784, .17, 784, .17, 698, .17, 587, .17, 523, .56
-        ];
-        var t = ctx.currentTime + 0.04;
-        var i;
-        for (i = 0; i < song.length; i += 2) {
-            bell(ctx, master, song[i], t, song[i + 1]);
-            t += song[i + 1];
-        }
-        timers.push(setTimeout(stopCarol, (t - ctx.currentTime) * 1000 + 180));
-    }
-    el.querySelector('.xmas-fig').addEventListener('click', function (event) {
-        event.stopPropagation();
-        playCarol();
-    });
-    el.querySelector('.xmas-x').addEventListener('click', function (event) {
-        event.stopPropagation();
-        stopCarol();
-        el.remove();
-    });
 })();
 </script>
 
