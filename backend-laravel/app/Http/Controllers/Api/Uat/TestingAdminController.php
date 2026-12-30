@@ -7,8 +7,8 @@ use App\Services\Uat\DemoSchoolService;
 use App\Services\Uat\UatCatalog;
 use App\Services\Uat\UatNotifier;
 use App\Services\Uat\UatProgressService;
+use App\Services\Uat\UatAuthService;
 use App\Services\Uat\UatReportService;
-use App\Support\PhoneNumberGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -50,7 +50,7 @@ class TestingAdminController extends Controller
             'institution_id' => 'nullable|integer',
             'assigned_modules' => 'nullable|array',
         ]);
-        $phone = PhoneNumberGuard::normalize($data['phone']);
+        $phone = app(UatAuthService::class)->canonicalPhone($data['phone']);
         if (DB::table('uat_testers')->where('phone', $phone)->exists()) {
             return response()->json(['message' => 'This phone number is already registered.'], 422);
         }

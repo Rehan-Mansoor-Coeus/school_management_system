@@ -146,8 +146,43 @@ class UatAuthService
             return null;
         }
         $variants = PhoneNumberGuard::variants($phone);
+        $tester = DB::table('uat_testers')->where('enabled', true)->whereIn('phone', $variants)->first();
+        if ($tester) {
+            return $tester;
+        }
 
-        return DB::table('uat_testers')->where('enabled', true)->whereIn('phone', $variants)->first();
+        $tail = $this->phoneTail($phone);
+        if ($tail === '') {
+            return null;
+        }
+        foreach (DB::table('uat_testers')->where('enabled', true)->get() as $row) {
+            if ($this->phoneTail($row->phone) === $tail) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    public function canonicalPhone(string $phone): string
+    {
+        $normalized = PhoneNumberGuard::normalize($phone) ?: $phone;
+        $digits = preg_replace('/\D+/', '', $normalized);
+        if (strlen($digits) === 10 && strpos($digits, '07') === 0) {
+            return '+250'.substr($digits, 1);
+        }
+        if (strlen($digits) === 9 && strpos($digits, '7') === 0) {
+            return '+250'.$digits;
+        }
+
+        return $normalized;
+    }
+
+    protected function phoneTail(?string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone);
+
+        return strlen($digits) >= 9 ? substr($digits, -9) : $digits;
     }
 
     protected function otpKey(string $phone): string

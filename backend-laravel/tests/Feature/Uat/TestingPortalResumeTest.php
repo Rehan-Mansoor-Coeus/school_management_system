@@ -24,6 +24,12 @@ class TestingPortalResumeTest extends TestCase
         ]);
     }
 
+    public function test_local_rwanda_number_matches_the_international_tester_phone()
+    {
+        DB::table('uat_testers')->where('phone', '+250700000111')->update(['phone' => '+250700000111']);
+        $this->postJson('/api/testing/otp/request', ['phone' => '0700000111'])->assertStatus(200);
+    }
+
     public function test_unknown_phone_cannot_request_a_code()
     {
         $this->postJson('/api/testing/otp/request', ['phone' => '+250700000999'])
