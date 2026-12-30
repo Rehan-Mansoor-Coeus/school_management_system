@@ -30,9 +30,27 @@ class TestingPortalResumeTest extends TestCase
         $this->postJson('/api/testing/otp/request', ['phone' => '0700000111'])->assertStatus(200);
     }
 
-    public function test_unknown_phone_cannot_request_a_code()
+    public function test_any_valid_phone_can_request_a_code_and_start_testing()
     {
-        $this->postJson('/api/testing/otp/request', ['phone' => '+250700000999'])
+        $otpResponse = $this->postJson('/api/testing/otp/request', ['phone' => '+250700000999']);
+        $otpResponse->assertStatus(200);
+        $otp = $otpResponse->json('testing_otp');
+        $this->assertNotEmpty($otp);
+
+        $login = $this->postJson('/api/testing/otp/verify', [
+            'phone' => '+250700000999',
+            'otp' => $otp,
+        ]);
+        $login->assertStatus(200);
+        $this->assertNotEmpty($login->json('token'));
+        $this->assertSame(1, DB::table('uat_testers')->where('phone', '+250700000999')->count());
+        $login->assertJsonPath('dashboard.counts.not_tested', 179);
+    }
+
+    public function test_disabled_phone_cannot_request_a_code()
+    {
+        DB::table('uat_testers')->where('phone', '+250700000111')->update(['enabled' => false]);
+        $this->postJson('/api/testing/otp/request', ['phone' => '+250700000111'])
             ->assertStatus(422)
             ->assertJson(['success' => false]);
     }

@@ -27,7 +27,7 @@ export default function TestingAdminPage() {
       <div className="rounded-2xl bg-[#1e3a5f] p-6 text-white">
         <p className="text-sm text-blue-100">System Testing & Quality Assurance</p>
         <h1 className="mt-1 text-2xl font-semibold">Testing dashboard</h1>
-        <p className="mt-2 text-sm text-blue-100">Register testers, follow saved progress, and review failed cases. Tester link: https://okusoma.com/testing</p>
+        <p className="mt-2 text-sm text-blue-100">Anyone can open https://okusoma.com/testing with their phone number. Follow saved progress and review failed cases here. You can still add a tester or disable access.</p>
       </div>
       {error && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
       <div className="rounded-2xl bg-white p-5 shadow-sm">

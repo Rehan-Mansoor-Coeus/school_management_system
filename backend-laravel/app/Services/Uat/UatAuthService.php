@@ -18,10 +18,13 @@ class UatAuthService
 
     public function requestOtp(string $phone): array
     {
-        $phone = PhoneNumberGuard::normalize($phone);
-        $tester = $this->findEnabledTester($phone);
-        if (! $tester) {
-            return ['success' => false, 'message' => 'This phone number is not authorised for testing.'];
+        $phone = $this->canonicalPhone($phone);
+        if (! $this->validPhone($phone)) {
+            return ['success' => false, 'message' => 'Enter a valid phone number.'];
+        }
+        $tester = $this->findTester($phone);
+        if ($tester && ! $tester->enabled) {
+            return ['success' => false, 'message' => 'Testing access for this phone number is disabled.'];
         }
 
         $key = $this->otpKey($phone);
@@ -49,7 +52,7 @@ class UatAuthService
             'otp' => $otp,
             'attempts' => 0,
             'sent_at' => time(),
-            'tester_id' => $tester->id,
+            'tester_id' => $tester ? $tester->id : null,
         ], now()->addSeconds(self::OTP_TTL));
 
         $payload = [
@@ -67,10 +70,13 @@ class UatAuthService
 
     public function verifyOtp(string $phone, string $otp, Request $request): array
     {
-        $phone = PhoneNumberGuard::normalize($phone);
-        $tester = $this->findEnabledTester($phone);
-        if (! $tester) {
-            return ['success' => false, 'message' => 'This phone number is not authorised for testing.'];
+        $phone = $this->canonicalPhone($phone);
+        if (! $this->validPhone($phone)) {
+            return ['success' => false, 'message' => 'Enter a valid phone number.'];
+        }
+        $tester = $this->findTester($phone);
+        if ($tester && ! $tester->enabled) {
+            return ['success' => false, 'message' => 'Testing access for this phone number is disabled.'];
         }
 
         $key = $this->otpKey($phone);
@@ -91,6 +97,9 @@ class UatAuthService
         }
 
         Cache::forget($key);
+        if (! $tester) {
+            $tester = $this->createTester($phone);
+        }
         $token = Str::random(60);
         DB::table('uat_sessions')->insert([
             'tester_id' => $tester->id,
@@ -142,11 +151,19 @@ class UatAuthService
 
     public function findEnabledTester(?string $phone)
     {
+        $tester = $this->findTester($phone);
+
+        return ($tester && $tester->enabled) ? $tester : null;
+    }
+
+    public function findTester(?string $phone)
+    {
         if (! $phone) {
             return null;
         }
+        $phone = $this->canonicalPhone($phone);
         $variants = PhoneNumberGuard::variants($phone);
-        $tester = DB::table('uat_testers')->where('enabled', true)->whereIn('phone', $variants)->first();
+        $tester = DB::table('uat_testers')->whereIn('phone', $variants)->first();
         if ($tester) {
             return $tester;
         }
@@ -155,13 +172,56 @@ class UatAuthService
         if ($tail === '') {
             return null;
         }
-        foreach (DB::table('uat_testers')->where('enabled', true)->get() as $row) {
+        foreach (DB::table('uat_testers')->get() as $row) {
             if ($this->phoneTail($row->phone) === $tail) {
                 return $row;
             }
         }
 
         return null;
+    }
+
+    protected function createTester(string $phone)
+    {
+        $existing = $this->findTester($phone);
+        if ($existing) {
+            return $existing;
+        }
+        $id = DB::table('uat_testers')->insertGetId([
+            'name' => $this->displayName($phone),
+            'phone' => $phone,
+            'enabled' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return DB::table('uat_testers')->where('id', $id)->first();
+    }
+
+    protected function displayName(string $phone): string
+    {
+        $tail = $this->phoneTail($phone);
+        if ($tail !== '' && \Illuminate\Support\Facades\Schema::hasTable('users')) {
+            $user = DB::table('users')
+                ->where(function ($query) use ($phone, $tail) {
+                    $query->where('phone_number', $phone)
+                        ->orWhere('phone_number', 'like', '%'.$tail);
+                })
+                ->orderBy('id')
+                ->first();
+            if ($user && trim((string) $user->name) !== '') {
+                return trim((string) $user->name);
+            }
+        }
+
+        return 'Tester '.$this->mask($phone);
+    }
+
+    protected function validPhone(string $phone): bool
+    {
+        $digits = preg_replace('/\D+/', '', $phone);
+
+        return strlen($digits) >= 8 && strlen($digits) <= 15;
     }
 
     public function canonicalPhone(string $phone): string

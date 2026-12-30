@@ -153,7 +153,7 @@ class UatCatalog
                 ['ROL06', 'Accountant', 'Sign in as a finance officer.', 'Only authorised finance operations are available.', '/fees'],
                 ['ROL07', 'Student', 'Sign in as a demonstration student.', 'The student sees only their own information.', '/dashboard'],
                 ['ROL08', 'Parent', 'Sign in as a demonstration parent if that role exists.', 'The parent sees only linked children, or mark Not applicable.', '/dashboard'],
-                ['ROL09', 'Tester access', 'Confirm this portal opens only after the authorised phone code.', 'Unauthorised numbers cannot enter.', '/testing'],
+                ['ROL09', 'Tester access', 'Confirm this portal opens only after the WhatsApp phone code.', 'A wrong code is rejected, and a correct code opens the saved testing progress.', '/testing'],
                 ['ROL10', 'School isolation', 'Try to open another school record.', 'The other school is refused.', '/dashboard'],
             ]),
             self::stage('AI timetable', 'critical', [

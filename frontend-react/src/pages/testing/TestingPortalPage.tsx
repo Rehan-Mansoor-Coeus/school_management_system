@@ -148,7 +148,7 @@ export default function TestingPortalPage() {
         <div className="mx-auto max-w-md rounded-2xl bg-white p-6 shadow-sm">
           <p className="text-sm text-[#1e3a5f]">Okusoma System Testing</p>
           <h1 className="mt-1 text-2xl font-semibold text-slate-900">Sign in with your phone</h1>
-          <p className="mt-2 text-sm text-slate-600">Enter the authorised phone number. A WhatsApp code will be sent. No password is required.</p>
+          <p className="mt-2 text-sm text-slate-600">Enter your phone number. A WhatsApp code will be sent. No password is required. Your saved answers stay with this number.</p>
           {error && <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
           {step === 'phone' ? (
             <form className="mt-4 space-y-3" onSubmit={async (e) => {
