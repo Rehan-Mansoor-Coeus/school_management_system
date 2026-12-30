@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Schema;
 class PlatformDeletionService
 {
     /** Tables whose rows survive an institution purge. */
-    const KEEP_TABLES = ['platform_audit_logs', 'license_audit_logs', 'users', 'institutions'];
+    const KEEP_TABLES = ['platform_audit_logs', 'license_audit_logs', 'users', 'institutions', 'uat_testers'];
 
     public function userBlockReason(User $target, User $actor): ?string
     {

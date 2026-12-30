@@ -207,6 +207,7 @@ const platformNavItems: SidebarItem[] = [
   { label: 'Institution Requests', path: '/institution-requests', icon: Building2 },
   { label: 'Roles & Permissions', path: '/roles-permissions', icon: UserCog },
   { label: 'Platform Settings', path: '/system/general-settings', icon: Settings },
+  { label: 'System Testing', path: '/admin/testing', icon: HelpCircle },
   { label: 'Help', path: '/help', icon: HelpCircle },
 ]
 

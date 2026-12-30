@@ -213,6 +213,8 @@ import ContractTemplatesPage from './modules/contracts/pages/ContractTemplatesPa
 import GenerateContractPage from './modules/contracts/pages/GenerateContractPage'
 import ContractDetailPage from './modules/contracts/pages/ContractDetailPage'
 import VerifyPayslipPage from './pages/VerifyPayslipPage'
+import TestingPortalPage from './pages/testing/TestingPortalPage'
+import TestingAdminPage from './pages/superadmin/TestingAdminPage'
 
 export default function App(){
   return (
@@ -238,6 +240,7 @@ export default function App(){
         <Route path="/task-invite/:token" element={<TaskInvitePage />} />
         <Route path="/contract-sign/:token" element={<ContractSignPage />} />
         <Route path="/document-verify/:code" element={<DocumentVerifyPage />} />
+        <Route path="/testing" element={<TestingPortalPage />} />
 
         <Route element={<ProtectedRoute><MainLayout/></ProtectedRoute>}>
           <Route path="dashboard" element={<DashboardPage/>} />
@@ -248,6 +251,8 @@ export default function App(){
           <Route path="super-admin/institutions/:id" element={<SchoolDetailPage />} />
           <Route path="super-admin/schools/:id" element={<SchoolDetailPage />} />
           <Route path="super-admin/users" element={<PlatformUsersPage />} />
+          <Route path="admin/testing" element={<TestingAdminPage />} />
+          <Route path="super-admin/testing" element={<TestingAdminPage />} />
           <Route path="super-admin/licensing" element={<LicensingOverviewPage />} />
           <Route path="super-admin/licensing/plans" element={<LicensePlansPage />} />
           <Route path="super-admin/licensing/module-pricing" element={<ModulePricingPage />} />

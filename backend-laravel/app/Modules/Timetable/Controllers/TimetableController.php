@@ -119,6 +119,23 @@ class TimetableController extends Controller
         return response()->json(['success' => true, 'data' => $result]);
     }
 
+    public function feasibility(Request $request)
+    {
+        return response()->json(['success' => true, 'data' => $this->generator->feasibility($this->institutionId(), $request->all())]);
+    }
+
+    public function versions()
+    {
+        return response()->json(['success' => true, 'data' => $this->generator->versions($this->institutionId())]);
+    }
+
+    public function restoreVersion($id)
+    {
+        $result = $this->generator->restoreVersion($this->institutionId(), (int) $id);
+
+        return response()->json($result, ! empty($result['success']) ? 200 : 404);
+    }
+
     public function aiAssistant(Request $request)
     {
         $data = $request->validate([

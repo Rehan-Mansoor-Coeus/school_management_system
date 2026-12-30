@@ -68,6 +68,7 @@ class Kernel extends HttpKernel
         'role_or_permission' => \Spatie\Permission\Middlewares\RoleOrPermissionMiddleware::class,
         'module_enabled' => \App\Http\Middleware\EnsureModuleEnabled::class,
         'platform_super_admin' => \App\Http\Middleware\EnsurePlatformSuperAdmin::class,
+        'uat.tester' => \App\Http\Middleware\EnsureUatTester::class,
         'resolve_institution' => \App\Http\Middleware\ResolveActiveInstitution::class,
         'institution_context' => \App\Http\Middleware\EnsureInstitutionContext::class,
         'license_active' => \App\Http\Middleware\EnsureLicenseActive::class,

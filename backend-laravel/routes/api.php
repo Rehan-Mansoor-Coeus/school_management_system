@@ -25,6 +25,25 @@ Route::prefix('auth')->group(function () {
     });
 });
 
+Route::prefix('testing')->group(function () {
+    Route::get('catalog', 'Api\Uat\TestingPortalController@catalog');
+    Route::post('otp/request', 'Api\Uat\TestingPortalController@requestOtp');
+    Route::post('otp/verify', 'Api\Uat\TestingPortalController@verifyOtp');
+    Route::middleware('uat.tester')->group(function () {
+        Route::get('dashboard', 'Api\Uat\TestingPortalController@dashboard');
+        Route::post('welcome-seen', 'Api\Uat\TestingPortalController@welcomeSeen');
+        Route::get('cases', 'Api\Uat\TestingPortalController@cases');
+        Route::get('cases/{code}', 'Api\Uat\TestingPortalController@showCase');
+        Route::put('cases/{code}', 'Api\Uat\TestingPortalController@saveCase');
+        Route::post('cases/{code}/evidence', 'Api\Uat\TestingPortalController@uploadEvidence');
+        Route::get('evidence/{id}', 'Api\Uat\TestingPortalController@showEvidence');
+        Route::delete('evidence/{id}', 'Api\Uat\TestingPortalController@deleteEvidence');
+        Route::post('option', 'Api\Uat\TestingPortalController@chooseOption');
+        Route::get('report', 'Api\Uat\TestingPortalController@report');
+        Route::post('submit', 'Api\Uat\TestingPortalController@submit');
+    });
+});
+
 Route::prefix('public')->group(function () {
     Route::get('settings', 'Api\\Landing\\LandingController@settings');
     Route::get('institutions', 'Api\\Landing\\LandingController@institutions');
@@ -78,6 +97,16 @@ Route::middleware(['auth:api', 'platform_super_admin'])->prefix('super-admin')->
     Route::get('context', 'Api\SuperAdmin\AdminContextController@current');
     Route::post('switch-institution/{institution}', 'Api\SuperAdmin\AdminContextController@switchInstitution');
     Route::post('return-to-platform', 'Api\SuperAdmin\AdminContextController@leaveInstitution');
+
+    Route::get('testing/overview', 'Api\Uat\TestingAdminController@overview');
+    Route::post('testing/testers', 'Api\Uat\TestingAdminController@storeTester');
+    Route::put('testing/testers/{id}', 'Api\Uat\TestingAdminController@updateTester');
+    Route::get('testing/testers/{testerId}/cases/{code}', 'Api\Uat\TestingAdminController@showCase');
+    Route::get('testing/evidence/{id}', 'Api\Uat\TestingAdminController@evidence');
+    Route::put('testing/issues/{id}', 'Api\Uat\TestingAdminController@updateIssue');
+    Route::get('testing/testers/{testerId}/report', 'Api\Uat\TestingAdminController@report');
+    Route::post('testing/demo-school', 'Api\Uat\TestingAdminController@loadDemo');
+    Route::post('testing/demo-school/reset', 'Api\Uat\TestingAdminController@resetDemo');
 
     // Licenses & Billing (Phase 1)
     Route::get('license-plans', 'Api\SuperAdmin\Licensing\LicensePlanController@index');

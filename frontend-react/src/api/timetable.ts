@@ -168,8 +168,20 @@ export async function checkConflicts(payload: Record<string, unknown>) {
   return unwrap(data)
 }
 export async function generateTimetable(payload: Record<string, unknown>) {
-  const { data } = await api.post<ApiEnvelope<{ created: number; entries: number[]; unscheduled: Array<Record<string, unknown>>; message: string }>>('/timetable/generate', payload)
+  const { data } = await api.post<ApiEnvelope<{ created: number; entries: number[]; unscheduled: Array<Record<string, unknown>>; message: string; feasibility?: Record<string, unknown> }>>('/timetable/generate', payload)
   return unwrap(data)
+}
+export async function fetchTimetableFeasibility() {
+  const { data } = await api.get<ApiEnvelope<Record<string, unknown>>>('/timetable/feasibility')
+  return unwrap(data)
+}
+export async function fetchTimetableVersions() {
+  const { data } = await api.get<ApiEnvelope<Array<{ id: number; version_number: number; label: string; created_at: string }>>>('/timetable/versions')
+  return unwrap(data)
+}
+export async function restoreTimetableVersion(id: number) {
+  const { data } = await api.post<{ success: boolean; message: string }>(`/timetable/versions/${id}/restore`)
+  return data
 }
 
 export type TimetableAiGrid = Record<string, Array<{

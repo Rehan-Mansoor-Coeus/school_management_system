@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  fetchTimetableFeasibility,
   fetchTimetableOptions,
+  fetchTimetableVersions,
   formatTimetableError,
   generateTimetable,
+  restoreTimetableVersion,
   type TimetableOptions,
 } from '../../../api/timetable'
 import { useToast } from '../../../components/ui/ToastProvider'
@@ -17,6 +20,8 @@ export default function GeneratePage() {
   const [form, setForm] = useState({ department_id: '', programme_id: '', programme_semester_id: '', academic_year: '', replace: true, instructions: '' })
   const [running, setRunning] = useState(false)
   const [result, setResult] = useState<GenResult | null>(null)
+  const [feasibility, setFeasibility] = useState<Record<string, unknown> | null>(null)
+  const [versions, setVersions] = useState<Array<{ id: number; version_number: number; label: string }>>([])
 
   useEffect(() => {
     const run = async () => {
@@ -100,10 +105,20 @@ export default function GeneratePage() {
           Replace existing slots in this scope before generating
         </label>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <button onClick={generate} disabled={running} className="rounded-xl bg-[#1e3a5f] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{running ? 'Generating…' : 'Generate Timetable'}</button>
+          <button type="button" onClick={async () => { try { setFeasibility(await fetchTimetableFeasibility()); setVersions(await fetchTimetableVersions()) } catch (error) { pushToast(formatTimetableError(error, 'Validation failed'), 'error') } }} className="rounded-xl border border-[#1e3a5f] px-4 py-2 text-sm font-semibold text-[#1e3a5f]">Validate School Data</button>
+          <button onClick={generate} disabled={running} className="rounded-xl bg-[#1e3a5f] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{running ? 'Generating…' : 'Generate AI Timetable'}</button>
           <Link to="/timetable/ai-assistant" className="text-sm font-medium text-[#1a56db] hover:underline">Open AI Assistant Timetable →</Link>
         </div>
       </div>
+
+      {feasibility && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm text-sm text-slate-700">
+          <h3 className="font-semibold text-[#1e3a5f]">Feasibility: {String(feasibility.status)}</h3>
+          <p className="mt-2">Classes {String(feasibility.classes)} · Teachers {String(feasibility.teachers)} · Subjects {String(feasibility.subjects)} · Required periods {String(feasibility.required_periods)} · Unassigned {String(feasibility.unassigned_subjects)}</p>
+          {Array.isArray(feasibility.reasons) && (feasibility.reasons as string[]).map((reason) => <p key={reason} className="mt-1 text-amber-800">{reason}</p>)}
+          {versions[0] && <button type="button" className="mt-3 text-sm font-medium text-[#1a56db]" onClick={async () => { const res = await restoreTimetableVersion(versions[0].id); pushToast(res.message, 'success') }}>Restore previous version</button>}
+        </div>
+      )}
 
       {result && (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

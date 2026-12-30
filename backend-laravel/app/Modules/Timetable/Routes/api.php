@@ -83,6 +83,9 @@ Route::prefix('timetable')->group(function () {
         Route::middleware($delete)->delete('entries/{id}', [TimetableController::class, 'destroy']);
         Route::middleware($approve)->post('entries/{id}/approve', [TimetableController::class, 'approve']);
         Route::middleware($generate)->post('generate', [TimetableController::class, 'generate']);
+        Route::middleware($generate)->get('feasibility', [TimetableController::class, 'feasibility']);
+        Route::middleware($generate)->get('versions', [TimetableController::class, 'versions']);
+        Route::middleware($generate)->post('versions/{id}/restore', [TimetableController::class, 'restoreVersion']);
         Route::middleware($generate)->post('ai-assistant', [TimetableController::class, 'aiAssistant']);
 
         // Lesson logs / contact-hour tracking
